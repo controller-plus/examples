@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {SidePicker} from "../src/picker.mjs";
+import {NEUTRAL} from "../src/controls.mjs";
+const phone = {id:"p1",name:"River",source:"phone"};
+const pad = {id:"pad1",name:"Controller",source:"gamepad"};
+const axis = x => ({...NEUTRAL(),axes:[x,0,0,0]});
+test("keyboard starts ready, a phone and hardware pad take separate sides",()=>{
+  const p=new SidePicker();assert.equal(p.ready,true);p.join(phone);p.join(pad);
+  assert.deepEqual(p.sides,["p1","pad1"]);p.join(pad);assert.equal(p.devices.size,4);
+  p.update("pad1",axis(-.86));assert.deepEqual(p.sides,["pad1","p1"]);
+  p.swap();p.update("pad1",axis(-.90));assert.deepEqual(p.sides,["p1","pad1"]);
+  p.update("pad1",axis(0));p.update("pad1",axis(-1));assert.equal(p.get(0).id,"pad1");
+});
+test("a manual choice survives new devices, and a controller cannot occupy two sides",()=>{
+  const p=new SidePicker();p.choose(0,"keys:wasd");p.join(phone);p.join(pad);
+  assert.deepEqual(p.sides,["keys:wasd","p1"]);p.choose(0,"p1");assert.deepEqual(p.sides,["p1","keys:wasd"]);
+  p.cycle(1,-1);assert.notEqual(...p.sides);assert.equal(p.choose(1,"missing"),false);
+});
+test("no phantom keyboard, no takeover in play, pause on unplug, neutral until fresh input",()=>{
+  const p=new SidePicker({keyboard:false});p.join(phone);assert.equal(p.start(),false);
+  p.join(pad);assert.equal(p.start(),true);p.join({id:"p3",name:"Guest"});
+  assert.equal(p.choose(0,"p3"),false);p.swap();p.update("p1",axis(1));
+  assert.equal(p.input(0).axes[0],1);assert.deepEqual(p.sides,["p1","pad1"]);
+  p.leave("p3");assert.equal(p.playing,true);p.leave("p1");assert.equal(p.playing,false);
+  assert.deepEqual(p.input(0),NEUTRAL());p.join(phone);assert.equal(p.ready,true);assert.deepEqual(p.input(0),NEUTRAL());
+});
+test("bottom face button starts once, release required before a second start",()=>{
+  const p=new SidePicker();p.join(phone);const a=NEUTRAL();a.buttons[0]=1;
+  p.update("p1",a);assert.equal(p.playing,true);
+  p.reopen();p.update("p1",a);assert.equal(p.playing,false);
+  p.update("p1",NEUTRAL());p.update("p1",a);assert.equal(p.playing,true);
+});
+
+test("the second phone takes an open keyboard side after swap, even during play",()=>{
+  const p = new SidePicker();
+  p.join(phone);
+  p.swap();
+  assert.equal(p.get(1).id,phone.id);
+  assert.equal(p.isOpen(0),true);
+  assert.equal(p.start(),true);
+  p.join({id:"p2",source:"phone",name:"Drew"});
+  assert.deepEqual(p.sides,["p2","p1"]);
+  assert.equal(p.playing,true);
+  assert.equal(p.isOpen(0),false);
+});
+test("steering into the other seat leaves the keyboard open for another pad",()=>{
+  const p=new SidePicker();p.join(phone);p.update(phone.id,axis(1));
+  p.join(pad);assert.deepEqual(p.sides,["pad1","p1"]);
+});
+test("using the keyboard claims just its own half, including through swaps",()=>{
+  const p=new SidePicker();p.update("keys:wasd",axis(1));p.update("keys:wasd",NEUTRAL());
+  p.swap();p.start();p.join(phone);p.join(pad);
+  assert.deepEqual(p.sides,["p1","keys:wasd"]);assert.equal(p.isOpen(1),false);
+});
+test("an explicitly selected keyboard keeps the side during play",()=>{
+  const p=new SidePicker();p.choose(1,"keys:arrows");p.start();
+  p.join(phone);p.join(pad);assert.deepEqual(p.sides,["p1","keys:arrows"]);
+});
+
+import {readFileSync, existsSync} from "node:fs";
+import {GAME_LIST,createGame} from "../examples/games/index.mjs";
+import {SDK_VERSION} from "../src/protocol.mjs";
+import "../adapters/node-host.mjs";
+test("every game in the gallery has runnable logic and an image",()=>{
+  assert.equal(GAME_LIST.length,13);
+  for(const game of GAME_LIST){
+    const players=Array.from({length:game.minPlayers},(_,i)=>({id:'p'+i,name:'Player '+i}));
+    assert.ok(createGame(game.id,players,1).state);
+    const id=game.id==="rally-court"?"tennis":game.id;
+    assert.ok(existsSync("docs/images/"+id+"-640.webp"),id);
+  }
+});
+test("Unity and web starters use the same SDK and the first scene is playable",()=>{
+  const read=p=>readFileSync("unity/PuckDuel/"+p,"utf8");
+  const pinned=JSON.parse(readFileSync("sdk-lock.json","utf8")).version;
+  assert.equal(SDK_VERSION,pinned);
+  assert.equal(JSON.parse(read("Packages/plus.controller.input/package.json")).version,pinned);
+  const scene="Assets/PuckDuel/PuckDuel.unity";
+  const guid=read(scene+".meta").match(/guid: (\w+)/)[1];
+  assert.ok(read("ProjectSettings/EditorBuildSettings.asset").includes("path: "+scene+"\n    guid: "+guid));
+  assert.ok(read(scene).includes("PuckDuel"));
+  assert.equal(read("Assets/PuckDuel/PuckDuel.cs"),read("Packages/plus.controller.input/Samples~/PuckDuel/PuckDuel.cs"));
+});
