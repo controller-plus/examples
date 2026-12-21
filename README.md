@@ -46,4 +46,6 @@ Open the printed address. Press a button on a connected gamepad or choose **Add 
 
 The [Controller+ SDK Integration License 0.1](LICENSE.md) allows you to use and modify this integration code in games, including commercial games. Keep the license and copyright notices. The license prohibits harm to players and unauthorized interference with the apps. Third-party files keep their own licenses.
 
-[Report an issue](https://github.com/controller-plus/examples/issues) · [Contribution rules and proposed terms](CONTRIBUTING.md) · [Report security concerns privately](SECURITY.md) · [SDK documentation](https://controller.plus/developers)
+By submitting a pull request, you agree to the [contributor license](CONTRIBUTING.md). You keep ownership and allow All Blue LLC to use and relicense your contribution commercially.
+
+[Report an issue](https://github.com/controller-plus/examples/issues) · [Report security concerns privately](SECURITY.md) · [SDK documentation](https://controller.plus/developers)

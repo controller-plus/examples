@@ -1,9 +1,11 @@
 {
   "name": "@controller-plus/examples",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "setup": "node scripts/prepare.mjs",
     "start": "node examples/pick-sides/start.mjs",
