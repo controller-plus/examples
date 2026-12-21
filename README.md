@@ -1,21 +1,21 @@
 # Controller+ examples
 
-Play **Puck Duel** with two phones, plug in a gamepad or share a keyboard. Then open the Unity project and see how a second player can join in the middle of a rally.
+Play **Puck Duel** against a bot or a friend. Open the Unity project to see how the game mixes phones, gamepads and keyboard controls.
 
-[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.1.0-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.1.0-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
+[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.2.0-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.2.0-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
 
 ![Mika joins the open left side in Puck Duel while Sage plays on the right](docs/images/cover.png)
 
-## Puck Duel 1.1.0
+## Puck Duel 1.2.0
 
-First to five wins. Scan the QR code on the rink with a phone. The next controller takes the open side automatically, even after you swap sides or start playing. A new player gets a fresh serve. Both players keep their score.
+Scan the QR code and choose **Play**. The bot takes the empty side. A second phone or gamepad can join in the middle of a match and replace the bot. The score stays. First to five wins.
 
-| Pick a side | Move your paddle |
+| Before the serve | During a rally |
 | --- | --- |
-| ![Two open sides with keyboard controls and a swap button](docs/images/picker.png) | ![Phone with a left joystick and Sides button](docs/images/joystick.png) |
-| Push the stick left or right. Press **Tab** to swap. | Leave **Menu → Layout** on **Auto** for the left joystick. |
+| ![A gamepad matched with a bot](docs/images/picker.png) | ![A left joystick and a Smash button](docs/images/joystick.png) |
+| Tap **Swap** or press **Tab** to switch sides. | Tap **Smash** to lunge and shoot. The meter turns green when ready. |
 
-Press **Space** to play. Press **C** or tap **Sides** to change controllers. For two players at one keyboard, use **WASD** and the **arrow keys**. Local play works offline.
+On a gamepad, press the bottom face button to smash. On a shared keyboard, use **WASD + F** or **arrow keys + Right Shift**. Press **Space** to serve and **C** to change controllers. Local play works offline.
 
 **Open in Unity** with Unity Hub → Add → Add project from disk. Select [`unity/PuckDuel`](unity/PuckDuel), open `Assets/PuckDuel/PuckDuel.unity` and press **Play**. The project includes the Controller+ package. We built it with Unity 6000.7.0f1. [Build and controls guide](unity/PuckDuel/README.md)
 
@@ -30,7 +30,7 @@ npm test
 npm start
 ```
 
-Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.24.1](https://github.com/controller-plus/sdk/tree/v0.24.1) and checks the pinned commit. Unity needs none of these commands.
+Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.27.0](https://github.com/controller-plus/sdk/tree/v0.27.0) and checks the pinned commit. Unity needs none of these commands.
 
 [![Choose sides in a browser. Both sides are open.](docs/images/pick-sides.png)](examples/pick-sides)
 

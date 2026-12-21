@@ -2,7 +2,7 @@
 
 Run the [repository setup](../../README.md#try-the-browser-picker) once before following these steps.
 
-A terminal C game on the optional [native session](https://github.com/controller-plus/sdk/blob/v0.24.1/integrations/native-session/README.md). Phones move a dot with the left stick, press the bottom button to grab the target (a cue plays on a hit), and the right button dashes with a short rumble. Seats are keyed by player ID: a phone that drops keeps its score and comes back to the same seat.
+A terminal C game on the optional [native session](https://github.com/controller-plus/sdk/blob/v0.27.0/integrations/native-session/README.md). Phones move a dot with the left stick, press the bottom button to grab the target (a cue plays on a hit), and the right button dashes with a short rumble. Seats are keyed by player ID: a phone that drops keeps its score and comes back to the same seat.
 
 Needs Node 22+, CMake 3.16+, a C++20 compiler, Boost and OpenSSL (`brew install cmake boost openssl@3` on macOS). From the repository root:
 

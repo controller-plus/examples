@@ -1,19 +1,26 @@
-# Puck Duel 1.1.0 for Unity
+# Puck Duel 1.2.0 for Unity
 
-Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.24.1 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
+Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.27.0 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
-3. Move the stick toward the side you want. To swap, click the middle arrows or press **Tab**. The next controller takes the open side, including during play. Using a keyboard half reserves it.
-4. Press **Space**, **Enter** or the bottom face button to serve. Move with the left stick, WASD or the arrow keys. First to five wins. Press the same button for a rematch.
+3. The bot takes the empty side. Tap **Swap**, press **Tab** or use the west face button to switch sides. Choose **Play** or press **Space** to serve.
+4. Tap **Smash** as the puck reaches your half. Your paddle lunges toward the puck and a forward hit aims at the less guarded part of the goal. Watch for the meter beside your score to turn green again after 1.6 seconds. First to five wins.
 
-Press **C**, **Escape** or **Start** to change players. On the phone, choose **Sides**. You can also click the open side over a goal to show the QR code. A dropped controller pauses play. To restore the requested left joystick, set **Menu → Layout → Auto** on the phone.
+A second controller can take the bot’s side even after play begins. Both players keep their score. Click **Join here** or press **C** for the QR code. To change controllers, use **C**, **Escape** or the gamepad’s **Start** button. A disconnect pauses play. Choose **Resume** to continue.
+
+| Controller | Move | Smash |
+| --- | --- | --- |
+| Phone | Left joystick with Layout set to Auto | Tap Smash |
+| Gamepad | Left stick or D-pad | Bottom face button |
+| Keyboard | WASD | F |
+| Keyboard | Arrow keys | Right Shift |
 
 ## Build a player
 
 In **File → Build Profiles**, select a desktop platform with build support installed. Check that `Assets/PuckDuel/PuckDuel.unity` is enabled in the Scene List. Choose **Build** and an empty output folder. Start a standalone player with `--offline` to skip opening a phone room.
 
-The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.24.1/docs/puck-duel.md) for the reusable picker.
+The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.27.0/docs/puck-duel.md) for the reusable picker.
 
 ## Read the code
 

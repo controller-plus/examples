@@ -1,5 +1,11 @@
 # Changes
 
+## 1.1.0 (21 December 2026)
+
+- Play Puck Duel 1.2.0 against a bot or a friend. A second player can replace the bot without resetting the score.
+- Swap sides in the picker. In a rally, tap Smash to lunge at the puck and aim a shot.
+- The Unity project and web starters use Controller+ SDK 0.27.0.
+
 ## 1.0.1 (2026-12-21)
 
 Submitting a pull request now grants All Blue LLC permission to use the contribution commercially under the [contributor license](CONTRIBUTING.md). The public source license is unchanged.
