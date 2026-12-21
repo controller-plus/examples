@@ -2,13 +2,13 @@
 
 Play **Puck Duel** against a bot or a friend. See how the game handles controller choices, late arrivals and vibration in the [local co-op UX guide](docs/local-coop-ux.md).
 
-[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.3.0-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.3.0-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
+[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.0-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.0-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
 
 ![Mika joins the open left side in Puck Duel while Sage plays on the right](docs/images/cover.png)
 
-## Puck Duel 1.3.0
+## Puck Duel 1.4.0
 
-Scan the QR code, plug in a gamepad or share a keyboard. First to five goals wins.
+Scan the QR code, plug in a gamepad or share a keyboard. First to five goals wins. Watch the label next to your side to see whether your phone is using **WebRTC** or the **Relay**. Press the puck against a wall and you’ll feel one tap as it slips away.
 
 | Left chooses for Right | Burst toward the puck |
 | --- | --- |
@@ -30,7 +30,7 @@ npm test
 npm start
 ```
 
-Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.28.0](https://github.com/controller-plus/sdk/tree/v0.28.0) and checks the pinned commit. Unity needs none of these commands.
+Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.29.0](https://github.com/controller-plus/sdk/tree/v0.29.0) and checks the pinned commit. Unity needs none of these commands.
 
 [![Choose sides in a browser. Both sides are open.](docs/images/pick-sides.png)](examples/pick-sides)
 

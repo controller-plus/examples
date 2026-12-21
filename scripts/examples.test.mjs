@@ -79,6 +79,14 @@ test("Unity and web starters use the same SDK and the first scene is playable",(
   const pinned=JSON.parse(readFileSync("sdk-lock.json","utf8")).version;
   assert.equal(SDK_VERSION,pinned);
   assert.equal(JSON.parse(read("Packages/plus.controller.input/package.json")).version,pinned);
+  const rtc=JSON.parse(read("Packages/manifest.json")).dependencies["com.unity.webrtc"];
+  assert.equal(rtc,"3.0.0");
+  assert.equal(JSON.parse(read("Packages/packages-lock.json")).dependencies["com.unity.webrtc"].version,rtc);
+  assert.match(read("Assets/PuckDuel/PuckDuel.cs"),/EnablePeerInput\s*=\s*true/);
+  for (const file of ["ControllerPlusInput.cs","ControllerPlusPeers.cs","WebRTC/UnityPeer.cs","WebRTC/ControllerPlus.WebRTC.asmdef"]) {
+    assert.equal(read("Packages/plus.controller.input/Runtime/"+file),
+      readFileSync("integrations/unity/Runtime/"+file,"utf8"),"Refresh embedded "+file);
+  }
   const scene="Assets/PuckDuel/PuckDuel.unity";
   const guid=read(scene+".meta").match(/guid: (\w+)/)[1];
   assert.ok(read("ProjectSettings/EditorBuildSettings.asset").includes("path: "+scene+"\n    guid: "+guid));

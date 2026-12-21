@@ -1,5 +1,11 @@
 # Changes
 
+## 1.3.0 (22 December 2026)
+
+- Puck Duel 1.4.0 uses Controller+ Input 0.29.0 and Unity WebRTC 3.0.0. Watch the route beside each phone player. A player keeps the same paddle if the game falls back to the relay.
+- Paddles reverse direction faster. A puck pressed into a corner slides free and produces a single tap.
+- The [co-op guide](docs/local-coop-ux.md) covers motor cooldowns, testing a blocked connection and measuring input delay. The offline checks reproduce a pinned puck in each corner.
+
 ## 1.2.0 (22 December 2026)
 
 - [Local co-op UX guide](docs/local-coop-ux.md) with Puck Duel screenshots, implementation notes and regression checks.

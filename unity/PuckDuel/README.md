@@ -1,10 +1,18 @@
-# Puck Duel 1.3.0 for Unity
+# Puck Duel 1.4.0 for Unity
 
-Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.28.0 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
+Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.29.0 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
 3. Use the left stick to move and **Burst** to attack. First to five wins.
+
+## Phone connection
+
+Unity fetches `com.unity.webrtc` 3.0.0 from its registry. Allow local network access when prompted. Watch **Relay** change to **WebRTC** beside your side when the phone opens a data channel. Check the phone to see whether that channel is direct or goes through a nearby server. If it cannot open, the game keeps using the room server. Players keep their seats as the route changes.
+
+The room can share one player’s Pro relay without changing anyone else’s subscription. [What the ping measures](https://controller.plus/docs/connections.html#what-ping-measures).
+
+To test feedback, keep pushing into a corner. A single contact gives one tap. The puck slides free along a rail. Pull back, then hit it again to feel a fresh pulse.
 
 ## Play with a controller
 
@@ -36,7 +44,7 @@ For a phone paired with the desktop companion as a virtual gamepad, follow the *
 
 In **File → Build Profiles**, select a desktop platform with build support installed. Check that `Assets/PuckDuel/PuckDuel.unity` is enabled in the Scene List. Choose **Build** and an empty output folder. Start a standalone player with `--offline` to skip opening a phone room.
 
-The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.28.0/docs/puck-duel.md) for the reusable picker.
+The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.29.0/docs/puck-duel.md) for the reusable picker.
 
 ## Read the code
 

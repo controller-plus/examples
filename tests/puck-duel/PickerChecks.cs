@@ -80,7 +80,10 @@ public sealed class PickerChecks : MonoBehaviour
         Check(picker.BotLocked(1) && game.Choosing, "Idle pad cannot take the bot or start");
         picker.OpenToJoin(1);
         Check(picker.Right == right, "Open to join admits the waiting pad");
-        picker.Pulse(left, .5f, .6f, 110);
+        for (int n = 0; n < 360; n++) picker.Pulse(left, .5f, .6f, 110);
+        Check(one.pulses == 1, "Repeated taps cannot queue or prolong a vibration");
+        picker.Pulse(left, .9f, 1f, 170);
+        Check(one.pulses == 2, "A stronger hit can replace the first pulse");
         yield return new WaitForSecondsRealtime(.2f);
         Check(one.pulses > 0 && one.stops > 0 && two.pulses == 0, "Vibration reaches one pad and ends");
         picker.SetVibration(left, false);
@@ -96,6 +99,39 @@ public sealed class PickerChecks : MonoBehaviour
         Check(!game.Choosing && game.Charge(0) < 1 && game.Charge(1) == 1, "X fires the owning player's Burst");
         yield return new WaitForSecondsRealtime(.85f);
         Check(game.Charge(0) == 1, "A held button does not repeat");
+        InputSystem.QueueStateEvent(one, new GamepadState());
+        yield return null;
+        yield return null;
+        // Pin the puck between the pad and each corner for two seconds of physics.
+        // Run the solver directly so the result is independent of rendering speed.
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(PuckDuel);
+        var tick = (Action<float>)Delegate.CreateDelegate(typeof(Action<float>), game, type.GetMethod("Tick", flags));
+        for (int side = 0; side < 2; side++)
+        for (int edge = 0; edge < 2; edge++)
+        {
+            var pad = side == 0 ? one : two;
+            var other = side == 0 ? two : one;
+            var dir = new Vector2(side == 0 ? 1 : -1, edge == 0 ? 1 : -1);
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(-dir.x, dir.y) });
+            yield return null;
+            yield return null;
+            picker.StopFeedback();
+            type.GetMethod("Place", flags).Invoke(game, null);
+            type.GetField("timer", flags).SetValue(game, 0f);
+            var corner = new Vector2(side == 0 ? 101 : 1099, edge == 0 ? 148 : 591);
+            var pos = (Vector2[])type.GetField("pos", flags).GetValue(game);
+            pos[side] = corner + dir * 21;
+            type.GetProperty("Puck").SetValue(game, corner);
+            type.GetField("speed", flags).SetValue(game, dir * 215);
+            int hits = pad.pulses, stops = pad.stops, elsewhere = other.pulses;
+            for (int n = 0; n < 360; n++) tick(1f / 180);
+            Check(Vector2.Distance(game.Puck, corner) > 100, "Puck slides out of corner " + side + "," + edge);
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return new WaitForSecondsRealtime(.3f);
+            Check(pad.pulses == hits + 1 && pad.stops == stops + 1 && other.pulses == elsewhere,
+                "One contact gives one pulse and a stop on the correct pad");
+        }
         InputSystem.RemoveDevice(two);
         yield return null;
         yield return null;
