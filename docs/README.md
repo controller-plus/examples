@@ -2,7 +2,11 @@
 
 [Open Puck Duel in Unity](../unity/PuckDuel) or [download the Mac player](https://controller.plus/downloads#puck-duel). The project includes the controller package, fonts and a playable scene.
 
-![A player hits a Smash shot against the bot](images/rally.png)
+![A player dashes toward the puck against the bot](images/rally.png)
+
+## Building a game for the couch
+
+[Local co-op UX guide](local-coop-ux.md) · [Puck Duel controls](../unity/PuckDuel/README.md) · [Browser picker](../examples/pick-sides)
 
 ## Run a starter
 
