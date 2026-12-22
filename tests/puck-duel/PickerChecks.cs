@@ -52,6 +52,7 @@ public sealed class PickerChecks : MonoBehaviour
         yield return new WaitForSecondsRealtime(.4f);
         var game = FindFirstObjectByType<PuckDuel>();
         var picker = game.Picker;
+        Check(Application.version == PuckDuel.SampleVersion, "Visible version matches the standalone player");
         Check(game.Choosing && game.Lobby == null, "Picker starts offline");
         InputSystem.RegisterLayout<TestPad>();
         var one = InputSystem.AddDevice<TestPad>();
@@ -102,10 +103,53 @@ public sealed class PickerChecks : MonoBehaviour
         InputSystem.QueueStateEvent(one, new GamepadState());
         yield return null;
         yield return null;
-        // Pin the puck between the pad and each corner for two seconds of physics.
-        // Run the solver directly so the result is independent of rendering speed.
+        // Take the same steps from a fresh position so a rail never limits speed.
         const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
         var type = typeof(PuckDuel);
+        var drive = (Action<int,float>)Delegate.CreateDelegate(typeof(Action<int,float>), game, type.GetMethod("Drive", flags));
+        var velocity = (Vector2[])type.GetField("vel", flags).GetValue(game);
+        var reset = (Action)Delegate.CreateDelegate(typeof(Action), game, type.GetMethod("Place", flags));
+        var minBefore = InputSystem.settings.defaultDeadzoneMin;
+        var maxBefore = InputSystem.settings.defaultDeadzoneMax;
+        float first = 0, cruising = 0;
+        foreach (float push in new float[] { .02f, .1f, .25f, .5f, .75f, 1f })
+        {
+            InputSystem.QueueStateEvent(one, new GamepadState { leftStick = new Vector2(push, 0) });
+            yield return null;
+            yield return null;
+            reset();
+            drive(0, 1f / 180);
+            float step = velocity[0].x;
+            for (int i = 1; i < 18; i++) drive(0, 1f / 180);
+            if (push == .02f) Check(step == 0 && velocity[0] == Vector2.zero, "Resting drift stays still");
+            else Check(step > first && velocity[0].x > cruising, "A deeper push increases first step and speed at " + push);
+            first = step;
+            cruising = velocity[0].x;
+        }
+        InputSystem.QueueStateEvent(one, new GamepadState { leftStick = Vector2.left });
+        yield return null;
+        yield return null;
+        reset();
+        velocity[0] = Vector2.right * cruising;
+        for (int i = 0; i < 7; i++) drive(0, 1f / 180);
+        Check(velocity[0].x < 0, "Full reversal crosses zero within seven steps");
+        InputSystem.QueueStateEvent(one, new GamepadState { leftStick = new Vector2(.6f, .8f) });
+        yield return null;
+        yield return null;
+        reset();
+        for (int i = 0; i < 18; i++) drive(0, 1f / 180);
+        Check(Mathf.Abs(velocity[0].magnitude - cruising) < .1f && velocity[0].y < 0, "Diagonal speed and orientation");
+        InputSystem.QueueStateEvent(one, new GamepadState());
+        yield return null;
+        yield return null;
+        reset();
+        velocity[0] = Vector2.right * cruising;
+        for (int i = 0; i < 7; i++) drive(0, 1f / 180);
+        Check(velocity[0] == Vector2.zero && picker.Move(0) == Vector2.zero, "Release brakes within seven steps");
+        Check(InputSystem.settings.defaultDeadzoneMin == minBefore && InputSystem.settings.defaultDeadzoneMax == maxBefore,
+            "No global stick settings changed");
+        // Pin the puck between the pad and each corner for two seconds of physics.
+        // Run the solver directly so the result is independent of rendering speed.
         var tick = (Action<float>)Delegate.CreateDelegate(typeof(Action<float>), game, type.GetMethod("Tick", flags));
         for (int side = 0; side < 2; side++)
         for (int edge = 0; edge < 2; edge++)

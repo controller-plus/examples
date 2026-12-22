@@ -131,6 +131,17 @@ One phone may have a fast local connection while the next uses a server. Keep a 
 - **Measure the whole trip.** Relay ping covers the phone to the relay and back. It misses the game’s connection and the time spent waiting for Unity. Log a sequence number at receive, input update and render on the game’s clock. Send a rapid series of reversals at 100 updates per second, insert a 100 ms pause, then release. Compare the last arrival with the first frame at rest. If the queue keeps growing after every burst, check whether the network reader is waiting for a frame per message.
 - **Keep the two phone setups distinct.** A phone using the game QR connects to the game. A phone using the desktop companion appears to the game as a regular pad. Check that path in the companion. [Compare routes and ping measurements](https://controller.plus/docs/connections.html#routes-and-latency).
 
+## 8. Keep small stick movements small
+
+Try to park a paddle one puck-width to the left. A player should be able to creep that far without having to flick the stick or time a full-speed dash.
+
+1. **Measure thumb distance from the center of the well.** A drawn cap moves a shorter distance than your thumb. In the Controller+ touch layout, the inner 4% rests at zero, full strength starts at 96% and a smooth curve gives more room for aiming. Quarter, half and three-quarter pushes send about 19%, 45% and 74% strength. Use one radius for both axes to keep diagonal direction intact.
+2. **Preserve the value through the connection.** For a virtual pad, test the desktop Gamepad profile. A key mapping can only send down or up. For a direct phone, compare the received value and the picker value. Do the same after switching to the relay. Once a source sends 100%, downstream code cannot recover the original thumb position.
+3. **Apply a dead zone once.** Controller+ touch sticks already center themselves. The [Unity picker](../unity/PuckDuel/Packages/plus.controller.input/Runtime/ControllerPlusPicker.cs) keeps direct phone input intact. A physical pad can drift at rest. Puck Duel uses a 4% radial dead zone for physical and desktop virtual pads. For a worn controller, increase it or use Unity’s default. Leave project-wide settings alone.
+4. **Measure the first step and the cruising speed.** Use the vector’s length for acceleration and keep the vector itself for target velocity. Normalizing a tiny push makes it as fast as a full one. Brake promptly when the player lets go or reverses. Leave deliberate dashes independent of stick distance.
+
+The [game’s Drive method](../unity/PuckDuel/Assets/PuckDuel/PuckDuel.cs) runs at a fixed physics step. To check movement, start away from a wall, compare the distance in one step and again after 100 ms. Test both directions and a diagonal. A keyboard or D-pad should still give an immediate full-speed target.
+
 ## Run the checks
 
 1. Run `npm ci`, `npm run setup` and `npm test` from the repository root for the browser picker and project consistency checks.
@@ -145,6 +156,8 @@ One phone may have a fast local connection while the next uses a server. Keep a 
 | Swap, bring a friend in, then drop and return | An occupied seat changes, the score resets or a held action fires again. |
 | Tap X far away, at contact and just after the bounce | The press has no visible response when ready, or a distant miss moves the puck. |
 | Try a game QR, a desktop virtual pad and a physical pad | Vibration goes to the wrong person, continues after pause or disappears when sound is muted. |
+| Move a stick a quarter, halfway, three quarters and fully through its travel | Two pushes give the same speed, a diagonal goes faster, release drifts or a reversal keeps accelerating the wrong way. |
+| Compare the same phone over a game QR and a virtual pad | A gentle push is lost or hits full speed in either setup. Check the desktop profile and compare input before and after each dead zone. |
 | Hold the puck in all four corners, release, then hit it again | The puck stays pinned, a motor runs on or the next clean hit gives no feedback. |
 | Interrupt the peer path mid-rally and restore it | A player moves seats, a button repeats or the stick stays held after release. |
 | Hand a menu to the next person in a party game | Focus, the owner’s name and their color disagree, or both players can confirm the same choice. |

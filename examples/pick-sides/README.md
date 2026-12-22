@@ -4,4 +4,4 @@ Run the [setup commands](../../README.md#try-the-browser-picker), then open the 
 
 ![The two open sides](../../docs/images/pick-sides.png)
 
-Open [index.html](index.html) to see how the game registers devices. The [picker guide](https://github.com/controller-plus/sdk/blob/v0.29.0/docs/choose-sides.md) covers assigning and swapping sides.
+Open [index.html](index.html) to see how the game registers devices. The [picker guide](https://github.com/controller-plus/sdk/blob/v0.30.1/docs/choose-sides.md) covers assigning and swapping sides.

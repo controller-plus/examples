@@ -1,5 +1,9 @@
 # Changes
 
+## 1.3.1 (22 December 2026)
+
+Puck Duel 1.4.2 uses Controller+ Input 0.30.1. Stick distance controls both the first step and the paddle’s cruising speed. Release the stick to brake, or reverse it to turn quickly. The version stays visible beside the game title and at the bottom of the rink. The [co-op guide](docs/local-coop-ux.md) and offline tests cover fine movement, diagonals, release and reversal.
+
 ## 1.3.0 (22 December 2026)
 
 - Puck Duel 1.4.0 uses Controller+ Input 0.29.0 and Unity WebRTC 3.0.0. Watch the route beside each phone player. A player keeps the same paddle if the game falls back to the relay.

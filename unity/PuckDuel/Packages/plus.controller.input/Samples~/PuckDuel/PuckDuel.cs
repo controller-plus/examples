@@ -6,6 +6,8 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(ControllerPlusInput))]
 public sealed class PuckDuel : MonoBehaviour
 {
+    // Keep the sample version visible even when imported into another game.
+    public const string SampleVersion = "1.4.2";
     const float W = 1200, H = 700, MinX = 75, MaxX = 1125, MinY = 122, MaxY = 617, MidY = 369.5f;
     const float PadR = 47, DiscR = 23, Mouth = 108;
     public ControllerPlusPicker Picker { get; private set; }
@@ -95,7 +97,7 @@ public sealed class PuckDuel : MonoBehaviour
         var hub = GetComponent<ControllerPlusInput>();
         hub.EnablePeerInput=true;
         hub.InputSilenceSeconds=.68f;
-        Picker = new ControllerPlusPicker(hub) { AllowSolo = true };
+        Picker = new ControllerPlusPicker(hub) { AllowSolo = true, GamepadDeadzone = .04f };
         Picker.Changed += TellPhones;
         Picker.MenuChanged += TellPhones;
         Picker.HelpRequested += ToggleHelp;
@@ -325,7 +327,15 @@ public sealed class PuckDuel : MonoBehaviour
         var move = bot ? BotMove(i,dt) : Picker.Move(i);
         if (!bot) move.y=-move.y;
         Vector2 targetVelocity = move*(bot ? 430 : 735);
+        // Keep thumb distance in the velocity and the launch. A small push
+        // should be a small first step, even if it lasts just one frame.
         float acceleration = move.sqrMagnitude>.01f ? 12400 : 17200;
+        if (!bot) {
+            float amount = Mathf.Clamp01(move.magnitude);
+            bool slowing = targetVelocity.sqrMagnitude < vel[i].sqrMagnitude ||
+                Vector2.Dot(vel[i],targetVelocity) < 0;
+            acceleration = slowing ? 22400 : Mathf.Lerp(1800,16800,amount);
+        }
         if (dash[i]>0) {
             // Lead a moving disc, but never cross the center line or teleport to it.
             float lead=Mathf.Clamp(((Puck-pos[i]).magnitude-Reach)/1900,0,.115f);
@@ -622,6 +632,12 @@ public sealed class PuckDuel : MonoBehaviour
     }
 
     static bool HasPad(ControllerPlusPicker.Choice d) { return d!=null && !d.IsKeyboard && d.PhoneId==null; }
+    void VersionBadge(float x, float y)
+    {
+        Box(x,y,101,32,Alpha(line,.82f),16);
+        Txt(x,y-1,101,32,"v" + SampleVersion,paper,19,true);
+    }
+
     void OnGUI()
     {
         if(Picker==null)return;
@@ -634,6 +650,7 @@ public sealed class PuckDuel : MonoBehaviour
             for(int i=0;i<3;i++)Box(71+i*11,81+i*16,79-i*11,8,paper,4);
             Disc(173,101,34);
             Txt(226,40,660,113,"PUCK DUEL",paper,91,true,TextAnchor.MiddleLeft);
+            VersionBadge(751,91);
             Txt(833,54,293,42,"CONTROLLER+",green,27,true,TextAnchor.MiddleRight);
             Txt(833,96,293,28,"AIR HOCKEY   /   FIRST TO 5",paper,17,false,TextAnchor.MiddleRight);
             string action=begun&&!Won ? "Resume" : "Play";
@@ -662,7 +679,8 @@ public sealed class PuckDuel : MonoBehaviour
                 Box(463,201,274,54,night,27);
                 Txt(463,200,274,54,scoring==0?"LEFT SCORES":scoring==1?"RIGHT SCORES":"GET READY",scoring==0?blue:scoring==1?red:green,25,true);
             }
-            var controls=new Rect(45,652,235,42);
+            VersionBadge(241,657);
+            var controls=new Rect(45,652,189,42);
             Txt(48,652,246,42,"C    Controllers",paper,20,true,TextAnchor.MiddleLeft);
             if(GUI.Button(controls,GUIContent.none,GUIStyle.none))ChangeSides();
             Txt(354,652,492,42,ShotHint(),Alpha(paper,.84f),18,true);

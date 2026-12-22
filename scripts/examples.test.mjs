@@ -79,6 +79,11 @@ test("Unity and web starters use the same SDK and the first scene is playable",(
   const pinned=JSON.parse(readFileSync("sdk-lock.json","utf8")).version;
   assert.equal(SDK_VERSION,pinned);
   assert.equal(JSON.parse(read("Packages/plus.controller.input/package.json")).version,pinned);
+  const version=read("ProjectSettings/ProjectSettings.asset").match(/^  bundleVersion: (\d+\.\d+\.\d+)$/m)[1];
+  assert.ok(read("Assets/PuckDuel/PuckDuel.cs").includes('const string SampleVersion = "'+version+'"'));
+  assert.ok(read("README.md").includes("v"+version));
+  const home=readFileSync("README.md","utf8");
+  for (const kind of ["mac-arm64","unity"]) assert.ok(home.includes("puck-duel-"+version+"-"+kind+".zip"));
   const rtc=JSON.parse(read("Packages/manifest.json")).dependencies["com.unity.webrtc"];
   assert.equal(rtc,"3.0.0");
   assert.equal(JSON.parse(read("Packages/packages-lock.json")).dependencies["com.unity.webrtc"].version,rtc);
@@ -116,6 +121,10 @@ test("the local co-op guide links to playable code, screenshots and the offline 
   const code=readFileSync("unity/PuckDuel/Assets/PuckDuel/PuckDuel.cs","utf8");
   const recharge=code.match(/Recharge\s*=\s*([0-9.]+)f/);
   assert.ok(recharge && guide.includes(Number(recharge[1])+"-second recharge"));
+  const pickerCode=readFileSync("unity/PuckDuel/Packages/plus.controller.input/Runtime/ControllerPlusPicker.cs","utf8");
+  assert.match(pickerCode,/GamepadDeadzone/);
+  assert.match(code,/GamepadDeadzone\s*=\s*\.04f/);
+  assert.ok(guide.includes("4% radial dead zone"));
   for(const name of ["Picker","PickerNavigation","PickerPanel","PickerFeedback"]){
     const file="ControllerPlus"+name+".cs";
     assert.ok(guide.includes(file),file);

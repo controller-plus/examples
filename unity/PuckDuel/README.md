@@ -1,6 +1,6 @@
-# Puck Duel 1.4.0 for Unity
+# Puck Duel 1.4.2 for Unity
 
-Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.29.0 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
+Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.30.1 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
@@ -13,6 +13,16 @@ Unity fetches `com.unity.webrtc` 3.0.0 from its registry. Allow local network ac
 The room can share one player’s Pro relay without changing anyone else’s subscription. [What the ping measures](https://controller.plus/docs/connections.html#what-ping-measures).
 
 To test feedback, keep pushing into a corner. A single contact gives one tap. The puck slides free along a rail. Pull back, then hit it again to feel a fresh pulse.
+
+Look for **v1.4.2** beside the title or next to **Controllers** at the bottom of the rink. It stays visible between points and during a rematch.
+
+## Control your speed
+
+Move the left stick a little to line up the paddle. Push it halfway to follow the puck and to the rim to sprint. Let go to brake. Burst still makes the same short dash at any stick position. The D-pad and keyboard give full-speed directions.
+
+With a game QR, `ControllerPlusPicker.Move(side)` keeps the strength the phone sends. With a desktop virtual pad, use the **Gamepad** profile to keep analog movement. Mapping the stick to arrow keys gives the game only pressed or released.
+
+Puck Duel sets `GamepadDeadzone = 0.04f` on the picker for physical and virtual pads. This affects only that picker. Other games can leave the property unset for Unity’s default or raise it if a controller drifts. In `Drive`, multiply the movement vector by top speed and use its length for acceleration. Keep that length when changing direction.
 
 ## Play with a controller
 
@@ -44,7 +54,7 @@ For a phone paired with the desktop companion as a virtual gamepad, follow the *
 
 In **File → Build Profiles**, select a desktop platform with build support installed. Check that `Assets/PuckDuel/PuckDuel.unity` is enabled in the Scene List. Choose **Build** and an empty output folder. Start a standalone player with `--offline` to skip opening a phone room.
 
-The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.29.0/docs/puck-duel.md) for the reusable picker.
+The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.30.1/docs/puck-duel.md) for the reusable picker.
 
 ## Read the code
 
