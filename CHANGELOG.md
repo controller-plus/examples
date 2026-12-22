@@ -1,5 +1,9 @@
 # Changes
 
+## 1.4.0 (22 December 2026)
+
+The browser starters now use SDK 0.31.0. Car Demo and Bumper Circuit take the latest pedal position, and a gear shift produces one vibration. Run and Gun preserves the new Remote stick response and reduces overshoot at the end of a pan. The [co-op guide](docs/local-coop-ux.md) shows how to check that steering releases while a pedal stays held.
+
 ## 1.3.2 (22 December 2026)
 
 A visual walkthrough shows how a phone and gamepad share a Puck Duel match. See the lobby, mid-match join, controller options and rally, plus the Phaser, flight, racing and quiz starters.

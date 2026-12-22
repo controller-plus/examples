@@ -148,6 +148,17 @@ Try to park a paddle one puck-width to the left. A player should be able to cree
 
 The [game’s Drive method](../unity/PuckDuel/Assets/PuckDuel/PuckDuel.cs) runs at a fixed physics step. To check movement, start away from a wall, compare the distance in one step and again after 100 ms. Test both directions and a diagonal. A keyboard or D-pad should still give an immediate full-speed target.
 
+## 9. Test the controller while the game is playing
+
+![Car Demo with the wheel turned and one quarter gas](images/quarter-gas.png)
+
+Hold the gas at a quarter and steer. Stop the motion stream while the phone stays connected. The front wheels should straighten and the pedal must stay at a quarter. Lift that finger to stop accelerating. Check both the game QR and the desktop Gamepad profile. On a keyboard profile check the direction keys individually.
+
+- Treat analog pedals as the most recent value. Preserve brief digital presses that begin and end between game ticks.
+- When a sound and an explicit motor pulse describe the same hit, send the sound with an empty vibration pattern. Stop the motor when the player loses control.
+- A stick tap near center clicks. A press within 300 ms after a tap holds the click while the stick moves. Test a smooth fast flick, a second finger and a canceled touch. None should add a click.
+- In Run and Gun, compare the same thumb distance on the Remote and Gamepad. Check the time it takes the view to stop on direct and bursty connections. Keep the trigger timestamp separate from the predicted display pose.
+
 ## Run the checks
 
 1. Run `npm ci`, `npm run setup` and `npm test` from the repository root for the browser picker and project consistency checks.

@@ -51,7 +51,7 @@ npm test
 npm start
 ```
 
-Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.30.1](https://github.com/controller-plus/sdk/tree/v0.30.1) and checks the pinned commit. Unity needs none of these commands.
+Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.31.0](https://github.com/controller-plus/sdk/tree/v0.31.0) and checks the pinned commit. Unity needs none of these commands.
 
 [![Choose sides in a browser. Both sides are open.](docs/images/pick-sides.png)](examples/pick-sides)
 

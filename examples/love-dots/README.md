@@ -6,7 +6,7 @@ Every phone is a dot. Left stick moves it, the bottom button dashes (sound and r
 
 ## Run it
 
-1. Build the native session library and set `CONTROLLER_PLUS_LIBRARY` to it: [integrations/lua/README.md](https://github.com/controller-plus/sdk/blob/v0.30.1/integrations/lua/README.md#1-get-the-native-session-library).
+1. Build the native session library and set `CONTROLLER_PLUS_LIBRARY` to it: [integrations/lua/README.md](https://github.com/controller-plus/sdk/blob/v0.31.0/integrations/lua/README.md#1-get-the-native-session-library).
 2. Install LÖVE 11.x from [love2d.org](https://love2d.org), then:
 
 ```sh

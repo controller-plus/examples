@@ -132,3 +132,24 @@ test("the local co-op guide links to playable code, screenshots and the offline 
       readFileSync("integrations/unity/Runtime/"+file,"utf8"),"Refresh embedded "+file+" with the SDK pin");
   }
 });
+
+test("a gear change owns one vibration, and a released pedal cannot drive another frame",async()=>{
+  const {EventEmitter}=await import("node:events");
+  const {phoneCue,deliverPhoneCues}=await import("../examples/games/common.mjs");
+  const car=await import("../examples/games/car-demo.mjs");
+  const bus=new EventEmitter(), log=[];
+  const driver={id:"1",name:"Driver",connected:true};
+  const host={players:new Map([[driver.id,driver]]),on(type,handler){
+    bus.on(type,handler);return ()=>bus.off(type,handler);
+  },view(){},state(){},stopFeedback(){},playFeedback(_,cue,options){log.push(options.pattern)},rumble(_,effect){log.push(effect.durationMs)}};
+  const game=car.create([driver],1),binding=car.connect(host,game,{autoStart:false});
+  try {
+    phoneCue(game,driver.id,"game.dial",{low:.18,high:.12,durationMs:65});
+    deliverPhoneCues(game,host);
+    assert.deepEqual(log,[[],65]);
+    const gas=NEUTRAL();gas.buttons[7]=1;
+    for(const input of [gas,NEUTRAL()])bus.emit("input",{playerId:driver.id,input});
+    binding.tick(1/60);
+    assert.equal(game.public.vehicle.gas,0);
+  } finally {binding.close()}
+});
