@@ -1,12 +1,30 @@
 # Puck Duel 1.4.2 for Unity
 
+**One player has a gamepad. The other has a phone.** Play air hockey together on one screen, or take on the bot while you wait for a friend. First to five wins.
+
+![Mira uses Burst from the left. The player on the gamepad defends the right goal with the score at 2 to 1.](Media/duel-rally.png)
+
+[Play on an Apple silicon Mac](https://controller.plus/downloads#puck-duel) · [Read the code](#read-the-code) · [Build a player](#build-a-player)
+
 Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.30.1 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
 3. Use the left stick to move and **Burst** to attack. First to five wins.
 
+## Play on a phone and a gamepad
+
+![The opening screen with an invitation QR and two available sides](Media/duel-join.png)
+
+The QR codes in these pictures open the [Puck Duel downloads](https://controller.plus/downloads#puck-duel). To join a match, scan the code in your own game.
+
+Start a rally against the bot. When a friend connects a gamepad that Unity recognizes, they take the open side. Your paddle stays yours, the score stays put and a fresh serve gives them time to get ready.
+
+![A newly connected gamepad joins Right at 2 to 1 while Mira keeps Left](Media/duel-joined.png)
+
 ## Phone connection
+
+![Mira’s phone on Left and a wireless controller on Right](Media/duel-pair.png)
 
 Unity fetches `com.unity.webrtc` 3.0.0 from its registry. Allow local network access when prompted. Watch **Relay** change to **WebRTC** beside your side when the phone opens a data channel. Check the phone to see whether that channel is direct or goes through a nearby server. If it cannot open, the game keeps using the room server. Players keep their seats as the route changes.
 
@@ -25,6 +43,8 @@ With a game QR, `ControllerPlusPicker.Move(side)` keeps the strength the phone s
 Puck Duel sets `GamepadDeadzone = 0.04f` on the picker for physical and virtual pads. This affects only that picker. Other games can leave the property unset for Unity’s default or raise it if a controller drifts. In `Drive`, multiply the movement vector by top speed and use its length for acceleration. Keep that length when changing direction.
 
 ## Play with a controller
+
+![The left phone player opens the right controller list. A teal outline surrounds the orange card.](Media/duel-options.png)
 
 Choose **Play** with one player and a bot takes the other side. A friend can join during a rally. Their controller replaces the bot, both scores stay and a fresh serve gives them time to get ready.
 
@@ -49,6 +69,10 @@ Tap **Burst** to dash toward the puck. A close forward hit aims for the open par
 For a phone paired with the desktop companion as a virtual gamepad, follow the **Gamepad** column. Open the side’s options to test rumble or turn vibration off. Sound has its own switch.
 
 [Local co-op UX guide for developers](https://github.com/controller-plus/examples/blob/main/docs/local-coop-ux.md)
+
+![The phone and the gamepad have their own lists of actions for moving, Burst, changing sides and pausing](Media/duel-help.png)
+
+The in-game controls guide changes with each seat. Here the phone player has a **Burst** key and the gamepad player can use **X** or the bottom face button.
 
 ## Build a player
 

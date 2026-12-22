@@ -2,6 +2,10 @@
 
 Run the [repository setup](../../README.md#try-the-browser-picker) once before following these steps.
 
+| [Wheel race](../wheel-race) | [Flight](../flight) |
+| --- | --- |
+| ![Two cars sharing the race track](../../docs/images/wheel-race.png) | ![Two planes approaching a ring](../../docs/images/flight.png) |
+
 These six starters need Node.js 22 or newer. No vendor service, account, bundler or development watcher is needed. Each game has two phone seats. Keep this folder beside a starter when adapting it; it contains the HTTP(S) server, QR lobby, lifecycle handlers and test helpers. Source imports point into this checkout; change them to the SDK's public package exports when integrating into another project.
 
 The browser tests import the committed driver from `../../testing/index.mjs` so they run directly in the checkout. The SDK archive also ships the public `@controller-plus/sdk/testing` export; use that import in your own project. Install Chrome separately or set `CHROME_PATH` to its installed executable. No browser download occurs. Run tests one at a time, with one Chrome process for both phones. Godot tests use two SDK `Session` phones and stop Godot before any optional browser capture.

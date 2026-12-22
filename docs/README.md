@@ -2,11 +2,15 @@
 
 [Open Puck Duel in Unity](../unity/PuckDuel) or [download the Mac player](https://controller.plus/downloads#puck-duel). The project includes the controller package, fonts and a playable scene.
 
-![A player dashes toward the puck against the bot](images/rally.png)
+![Mira uses Burst from the left. The player on the gamepad defends the right goal with the score at 2 to 1.](../unity/PuckDuel/Media/duel-rally.png)
 
 ## Building a game for the couch
 
 [Local co-op UX guide](local-coop-ux.md) · [Puck Duel controls](../unity/PuckDuel/README.md) · [Browser picker](../examples/pick-sides)
+
+![The left phone player opens the right controller list. A teal outline surrounds the orange card.](../unity/PuckDuel/Media/duel-options.png)
+
+Mira’s teal outline shows who is navigating. The orange card stays orange because she is changing the other player’s setup.
 
 ## Run a starter
 
@@ -20,6 +24,10 @@ Follow the [Node and Git setup](../README.md#try-the-browser-picker) once from t
 | [Godot](../examples/godot-local) · [LÖVE](../examples/love-dots) · [Pygame](../examples/pygame-starter) | Read phone input from a game engine. |
 | [Native C](../examples/native-c) · [Native session](../examples/native-session) | Compare a Node bridge with a native connection. |
 | [Rhythm timing](../examples/rhythm-timing) · [Local host](../examples/developer-host) | Calibrate a tap or run your own host. |
+
+| [Flight](../examples/flight) | [The private quiz](../examples/private-choice) |
+| --- | --- |
+| ![Two planes lining up with the same ring](images/flight.png) | ![Results after both players answer the question](images/private-choice.png) |
 
 ## Browser games and demos
 

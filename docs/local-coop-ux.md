@@ -55,6 +55,10 @@ Here `AddRow` and `RefreshChoices` stand for your UI methods. For a web game, [o
 
 ## 3. Give solo players a way back
 
+![A newly connected gamepad joins Right at 2 to 1 while Mira keeps Left](../unity/PuckDuel/Media/duel-joined.png)
+
+A wireless gamepad just took the bot’s side. Mira still leads 2–1. The next serve waits a moment so the new player can find the paddle.
+
 An automatic bot fills a vacancy. A bot someone explicitly picked is a choice worth protecting.
 
 | What happens | Expected behavior |
@@ -90,6 +94,8 @@ Do not assume **X** is in the same position on every pad. Controller+ can label 
 When a screen changes, consume the press that opened it. A held confirmation must not fire the next action. Test with a player who has never seen the game and watch what they press before explaining the controls.
 
 ## 5. Make an action feel useful before it succeeds
+
+![Mira uses Burst from the left. The player on the gamepad defends the right goal with the score at 2 to 1.](../unity/PuckDuel/Media/duel-rally.png)
 
 In [PuckDuel.cs](../unity/PuckDuel/Assets/PuckDuel/PuckDuel.cs), `ReadShots` detects a press, `Drive` moves the paddle, and `Hit` resolves contact. Keep these separate so you can tell a missed input from a missed shot.
 

@@ -2,6 +2,8 @@
 
 Run the [repository setup](../../README.md#try-the-browser-picker) once before following these steps.
 
+![The private quiz after both players answer](../../docs/images/private-choice.png)
+
 From the repository root:
 
 ```sh

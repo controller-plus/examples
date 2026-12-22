@@ -1,21 +1,42 @@
 # Controller+ examples
 
-Play **Puck Duel** against a bot or a friend. See how the game handles controller choices, late arrivals and vibration in the [local co-op UX guide](docs/local-coop-ux.md).
+[![Puck Duel for Unity. The phone’s stick and Burst button sit beside the two-player air hockey match.](docs/images/cover.png)](unity/PuckDuel)
+
+**One player has a gamepad. The other has a phone.** Play air hockey together on one screen, or take on the bot while you wait for a friend. First to five wins.
 
 [**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.2-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.2-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
 
-![Mika joins the open left side in Puck Duel while Sage plays on the right](docs/images/cover.png)
-
 ## Puck Duel 1.4.2
 
-Scan the QR code, plug in a gamepad or share a keyboard. First to five goals wins. Push the left stick a little to line up your shot or to the rim to sprint. Watch the label next to your side to see whether your phone is using **WebRTC** or the **Relay**. Press the puck against a wall and you’ll feel one tap as it slips away.
+### 1. Scan to play
 
-| Left chooses for Right | Burst toward the puck |
-| --- | --- |
-| ![Teal border around the orange side being edited](docs/images/picker.png) | ![A left joystick and a Burst button](docs/images/joystick.png) |
-| The border identifies who is navigating. The list excludes the other player’s pad. | Tap **Burst** or press **X**. A close hit aims at the goal. |
+Open Puck Duel on your Mac or press Play in Unity. Scan the game’s QR with a phone. Your screen becomes a joystick with one big **Burst** button. You can play against the bot right away.
 
-Press **Start** or **C** to change controllers. Pick **Play vs bot** to return to solo play, even with two controllers connected. Choose **Open to join** to let a friend back in. [See every control](unity/PuckDuel/README.md) or [run the co-op checks](docs/local-coop-ux.md#run-the-checks).
+![The opening screen with a preview QR linking to downloads and two available sides](unity/PuckDuel/Media/duel-join.png)
+
+*The QR codes in these pictures open the [downloads page](https://controller.plus/downloads#puck-duel). To join a match, scan the one in your own game.*
+
+### 2. Hand a friend the gamepad
+
+Connect a supported USB or Bluetooth gamepad, even mid-match. As soon as Unity recognizes it, your friend takes the open bot side. The score stays put and a fresh serve gives them time to get ready.
+
+![Mira’s phone on Left and a wireless controller on Right](unity/PuckDuel/Media/duel-pair.png)
+
+### 3. Pick a different controller
+
+Press **Start** or **C**. Mira is on Left, but she’s changing Right. Her teal outline moves across the screen. The orange card tells her which side will change. Only **Swap** trades places.
+
+![Mira keeps Left while opening the controller options for Right](unity/PuckDuel/Media/duel-options.png)
+
+Want to play alone again? Choose **Play vs bot**. A newly connected pad waits until you choose **Open to join**.
+
+### 4. Take the shot
+
+Move with the left stick. Push a little to line up a shot or all the way to sprint. Tap **Burst** on your phone or press **X** on a gamepad to dash. Get close for a shot at the open part of the goal.
+
+![The phone player hits Burst while the gamepad player defends the orange goal](unity/PuckDuel/Media/duel-rally.png)
+
+[See every control](unity/PuckDuel/README.md#play-with-a-controller) · [Build a local co-op picker](docs/local-coop-ux.md) · [Run the controller tests](docs/local-coop-ux.md#run-the-checks)
 
 **Open in Unity** with Unity Hub → Add → Add project from disk. Select [`unity/PuckDuel`](unity/PuckDuel), open `Assets/PuckDuel/PuckDuel.unity` and press **Play**. The project includes the Controller+ package. We built it with Unity 6000.7.0f1. [Build and controls guide](unity/PuckDuel/README.md)
 
@@ -41,6 +62,13 @@ Open the printed address. Press a button on a connected gamepad or choose **Add 
 | ![Racing](docs/images/bumper-circuit-640.webp) | ![Flying](docs/images/sky-slalom-640.webp) | ![Drawing](docs/images/ink-heist-640.webp) |
 
 [See all 13 browser games and demos](docs/README.md) or start with [Godot](examples/godot-local), [Phaser](examples/phaser-arena), [Pygame](examples/pygame-starter), [LÖVE](examples/love-dots) or [C](examples/native-c).
+
+## Start with a small game
+
+| [Phaser arena](examples/phaser-arena) | [Wheel race](examples/wheel-race) | [Private quiz](examples/private-choice) |
+| --- | --- | --- |
+| ![Two players racing for a gold disc](docs/images/phaser-arena.png) | ![Two cars on a three-lap oval](docs/images/wheel-race.png) | ![The quiz reveals the answer and scores after both players choose](docs/images/private-choice.png) |
+| Dash for the disc. | Tilt to steer. | Reveal both answers. |
 
 ## License and contributions
 

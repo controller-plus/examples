@@ -1,5 +1,9 @@
 # Changes
 
+## 1.3.2 (22 December 2026)
+
+A visual walkthrough shows how a phone and gamepad share a Puck Duel match. See the lobby, mid-match join, controller options and rally, plus the Phaser, flight, racing and quiz starters.
+
 ## 1.3.1 (22 December 2026)
 
 Puck Duel 1.4.2 uses Controller+ Input 0.30.1. Stick distance controls both the first step and the paddle’s cruising speed. Release the stick to brake, or reverse it to turn quickly. The version stays visible beside the game title and at the bottom of the rink. The [co-op guide](docs/local-coop-ux.md) and offline tests cover fine movement, diagonals, release and reversal.
