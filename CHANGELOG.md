@@ -1,5 +1,9 @@
 # Changes
 
+## 1.4.1 (22 December 2026)
+
+Puck Duel 1.4.3 uses Controller+ Input 0.31.2. A puck squeezed against the boards comes back into the rink. Unity checks now cover both bot goals, all four rails, corners under pressure and shots on either side of the posts.
+
 ## 1.4.0 (22 December 2026)
 
 The browser starters now use SDK 0.31.0. Car Demo and Bumper Circuit take the latest pedal position, and a gear shift produces one vibration. Run and Gun preserves the new Remote stick response and reduces overshoot at the end of a pan. The [co-op guide](docs/local-coop-ux.md) shows how to check that steering releases while a pedal stays held.

@@ -4,9 +4,9 @@
 
 **One player has a gamepad. The other has a phone.** Play air hockey together on one screen, or take on the bot while you wait for a friend. First to five wins.
 
-[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.2-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.2-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
+[**Download for Apple silicon Macs**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.3-mac-arm64.zip) · [**Download the Unity project**](https://controller.plus/downloads/controller-plus-puck-duel-1.4.3-unity.zip) · [Browse the code](unity/PuckDuel) · [All examples](docs/README.md)
 
-## Puck Duel 1.4.2
+## Puck Duel 1.4.3
 
 ### 1. Scan to play
 
@@ -51,7 +51,7 @@ npm test
 npm start
 ```
 
-Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.31.0](https://github.com/controller-plus/sdk/tree/v0.31.0) and checks the pinned commit. Unity needs none of these commands.
+Open the printed address. Press a button on a connected gamepad or choose **Add phones** to show a QR code. Setup downloads [SDK 0.31.2](https://github.com/controller-plus/sdk/tree/v0.31.2) and checks the pinned commit. Unity needs none of these commands.
 
 [![Choose sides in a browser. Both sides are open.](docs/images/pick-sides.png)](examples/pick-sides)
 

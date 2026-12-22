@@ -1,4 +1,4 @@
-# Puck Duel 1.4.2 for Unity
+# Puck Duel 1.4.3 for Unity
 
 **One player has a gamepad. The other has a phone.** Play air hockey together on one screen, or take on the bot while you wait for a friend. First to five wins.
 
@@ -6,7 +6,7 @@
 
 [Play on an Apple silicon Mac](https://controller.plus/downloads#puck-duel) · [Read the code](#read-the-code) · [Build a player](#build-a-player)
 
-Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.31.0 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
+Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.31.2 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
@@ -14,7 +14,7 @@ Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager fin
 
 ## Play on a phone and a gamepad
 
-![The opening screen with an invitation QR and two available sides](Media/duel-join.png)
+![The opening screen with a preview QR linking to downloads and two available sides](Media/duel-join.png)
 
 The QR codes in these pictures open the [Puck Duel downloads](https://controller.plus/downloads#puck-duel). To join a match, scan the code in your own game.
 
@@ -30,9 +30,9 @@ Unity fetches `com.unity.webrtc` 3.0.0 from its registry. Allow local network ac
 
 The room can share one player’s Pro relay without changing anyone else’s subscription. [What the ping measures](https://controller.plus/docs/connections.html#what-ping-measures).
 
-To test feedback, keep pushing into a corner. A single contact gives one tap. The puck slides free along a rail. Pull back, then hit it again to feel a fresh pulse.
+To test feedback, keep pushing into a corner. A single contact gives one tap. The puck comes off the rail at an angle, even when the bot presses from the other side. Pull back, then hit it again to feel a fresh pulse.
 
-Look for **v1.4.2** beside the title or next to **Controllers** at the bottom of the rink. It stays visible between points and during a rematch.
+Look for **v1.4.3** beside the title or next to **Controllers** at the bottom of the rink. It stays visible between points and during a rematch.
 
 ## Control your speed
 
@@ -78,7 +78,7 @@ The in-game controls guide changes with each seat. Here the phone player has a *
 
 In **File → Build Profiles**, select a desktop platform with build support installed. Check that `Assets/PuckDuel/PuckDuel.unity` is enabled in the Scene List. Choose **Build** and an empty output folder. Start a standalone player with `--offline` to skip opening a phone room.
 
-The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.31.0/docs/puck-duel.md) for the reusable picker.
+The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.31.2/docs/puck-duel.md) for the reusable picker.
 
 ## Read the code
 

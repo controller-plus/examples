@@ -120,15 +120,21 @@ Run `Poll` every frame and `RefreshDevices` in a custom overlay. Stop motors on 
 
 ### One tap for one collision
 
-Press a paddle into a corner and keep pushing. The puck should slide out and your controller should go quiet, even if you never release the stick.
+Press a paddle into a corner and keep pushing. The puck should come back into the rink and your controller should go quiet, even if you never release the stick.
 
-1. **In the game**, trigger feedback on the first impact. The solver may still correct overlap every step. Puck Duel waits until the puck has cleared the paddle by more than 7 game units for 55 ms before rearming a normal hit. At a rail, it moves the paddle back and sends the puck along the wall. A new Burst can still hit.
+1. **In the game**, trigger feedback on the first impact. The solver may still correct overlap every step. Puck Duel waits until the puck has cleared the paddle by more than 7 game units for 55 ms before rearming a normal hit. At a rail, the paddle yields and the puck leaves at an angle. A new Burst can still hit.
 2. **In the SDK**, give each controller its own deadline. The picker leaves a 45 ms gap after a pulse. Equal or weaker repeats can extend the quiet period only. A stronger shot can replace a dash. A late tap loses its meaning, so the Unity output queue expires unsent short pulses. Never make a stop wait for a cooldown.
 3. **On the device**, end the motor locally even if a stop packet never arrives. Bound repeated short effects separately from a long continuous vibration. Test a second controller at the same time so a busy first player cannot suppress the second.
 
+### Check the direction after a rebound
+
+A puck can travel the full length of a rail without leaving it. Measure the gap from the rail that trapped it. In Puck Duel, press the puck into each corner and keep the stick held. Check that it moves a puck width away from both rails. Repeat on the bot’s side. A squeeze should give one pulse, even if the paddle stays in contact.
+
+Then check each post. A shot just inside the opening should score once, a shot just outside should rebound, and a shallow shot already going into the goal should keep going.
+
 ## 7. Keep a seat through a network change
 
-![Indigo uses a WebRTC channel for the left paddle while the bot plays on the right.](images/webrtc.png)
+![Mira uses a WebRTC channel for the left paddle while the bot plays on the right.](images/webrtc.png)
 
 One phone may have a fast local connection while the next uses a server. Keep a single input device per player. Put the route near that player’s name and keep the score, selected paddle and vibration setting when the route changes.
 

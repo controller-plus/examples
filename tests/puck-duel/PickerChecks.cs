@@ -60,6 +60,44 @@ public sealed class PickerChecks : MonoBehaviour
         yield return null;
         var left = picker.Left;
         Check(left.Pad == one && game.BotSide == 1, "First pad plays against a bot");
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var type = typeof(PuckDuel);
+        var drive = (Action<int,float>)Delegate.CreateDelegate(typeof(Action<int,float>), game, type.GetMethod("Drive", flags));
+        var velocity = (Vector2[])type.GetField("vel", flags).GetValue(game);
+        var reset = (Action)Delegate.CreateDelegate(typeof(Action), game, type.GetMethod("Place", flags));
+        var tick = (Action<float>)Delegate.CreateDelegate(typeof(Action<float>), game, type.GetMethod("Tick", flags));
+        var disc = type.GetProperty("Puck");
+        var speed = type.GetField("speed", flags);
+        var positions = (Vector2[])type.GetField("pos", flags).GetValue(game);
+        void SetPuck(Vector2 start, Vector2 movement)
+        {
+            reset();
+            type.GetField("timer", flags).SetValue(game, 0f);
+            disc.SetValue(game, start);
+            speed.SetValue(game, movement);
+        }
+
+        // A vertical puck beside the goal could bounce between the two
+        // corners indefinitely. Measure travel across the rail, not along it.
+        for (int side = 1; side >= 0; side--)
+        {
+            float rail = side == 0 ? 98 : 1102;
+            float inward = side == 0 ? 1 : -1;
+            Check(game.BotSide == side, "Bot guards the test goal");
+            SetPuck(new Vector2(rail, 495), new Vector2(0, 345));
+            positions[side] = new Vector2(rail + 25 * inward, 338);
+            for (int n = 0; n < 100; n++) tick(1f / 180);
+            Check((game.Puck.x - rail) * inward > 46 && game.LeftScore + game.RightScore == 0,
+                "A glide beside the bot goal clears the rail without awarding a point");
+
+            SetPuck(new Vector2(rail + 3 * inward, 516), new Vector2(310 * inward, -95));
+            positions[side] = new Vector2(rail + 35 * inward, 503);
+            for (int n = 0; n < 90; n++) tick(1f / 180);
+            Check((game.Puck.x - rail) * inward > 46 && game.LeftScore + game.RightScore == 0,
+                "A bot squeezing the puck releases it into play");
+            picker.Swap();
+        }
+        reset();
         var two = InputSystem.AddDevice<TestPad>();
         yield return null;
         yield return null;
@@ -104,11 +142,6 @@ public sealed class PickerChecks : MonoBehaviour
         yield return null;
         yield return null;
         // Take the same steps from a fresh position so a rail never limits speed.
-        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-        var type = typeof(PuckDuel);
-        var drive = (Action<int,float>)Delegate.CreateDelegate(typeof(Action<int,float>), game, type.GetMethod("Drive", flags));
-        var velocity = (Vector2[])type.GetField("vel", flags).GetValue(game);
-        var reset = (Action)Delegate.CreateDelegate(typeof(Action), game, type.GetMethod("Place", flags));
         var minBefore = InputSystem.settings.defaultDeadzoneMin;
         var maxBefore = InputSystem.settings.defaultDeadzoneMax;
         float first = 0, cruising = 0;
@@ -150,7 +183,6 @@ public sealed class PickerChecks : MonoBehaviour
             "No global stick settings changed");
         // Pin the puck between the pad and each corner for two seconds of physics.
         // Run the solver directly so the result is independent of rendering speed.
-        var tick = (Action<float>)Delegate.CreateDelegate(typeof(Action<float>), game, type.GetMethod("Tick", flags));
         for (int side = 0; side < 2; side++)
         for (int edge = 0; edge < 2; edge++)
         {
@@ -161,20 +193,49 @@ public sealed class PickerChecks : MonoBehaviour
             yield return null;
             yield return null;
             picker.StopFeedback();
-            type.GetMethod("Place", flags).Invoke(game, null);
-            type.GetField("timer", flags).SetValue(game, 0f);
+
             var corner = new Vector2(side == 0 ? 101 : 1099, edge == 0 ? 148 : 591);
-            var pos = (Vector2[])type.GetField("pos", flags).GetValue(game);
-            pos[side] = corner + dir * 21;
-            type.GetProperty("Puck").SetValue(game, corner);
-            type.GetField("speed", flags).SetValue(game, dir * 215);
+            SetPuck(corner, dir * 215);
+            positions[side] = corner + dir * 21;
             int hits = pad.pulses, stops = pad.stops, elsewhere = other.pulses;
-            for (int n = 0; n < 360; n++) tick(1f / 180);
-            Check(Vector2.Distance(game.Puck, corner) > 100, "Puck slides out of corner " + side + "," + edge);
+            bool clearedBoth = false;
+            int score = game.LeftScore + game.RightScore;
+            for (int n = 0; n < 360; n++)
+            {
+                tick(1f / 180);
+                Vector2 travel = game.Puck - corner;
+                if (n < 108 && travel.x * dir.x > 46 && travel.y * dir.y > 46) clearedBoth = true;
+            }
+            Check(clearedBoth && game.LeftScore + game.RightScore == score,
+                "A held squeeze clears both rails in corner " + side + "," + edge);
             InputSystem.QueueStateEvent(pad, new GamepadState());
             yield return new WaitForSecondsRealtime(.3f);
             Check(pad.pulses == hits + 1 && pad.stops == stops + 1 && other.pulses == elsewhere,
                 "One contact gives one pulse and a stop on the correct pad");
+        }
+        for (int side = 0; side < 2; side++)
+        {
+            float sign = side == 0 ? 1 : -1;
+            float rail = side == 0 ? 98 : 1102;
+            float wall = side == 0 ? 145 : 594;
+            SetPuck(new Vector2(600, wall), new Vector2(390, 0));
+            for (int n = 0; n < 90; n++) tick(1f / 180);
+            Check((game.Puck.y - wall) * sign > 46, "Parallel travel leaves the long wall");
+            foreach (float post in new float[] { -1, 1 })
+            {
+                int beforeGoal = game.LeftScore + game.RightScore;
+                SetPuck(new Vector2(rail + sign, 369.5f + 86 * post), new Vector2(-420 * sign, 0));
+                tick(1f / 180);
+                Check(((Vector2)speed.GetValue(game)).x * sign > 405 && game.LeftScore + game.RightScore == beforeGoal,
+                    "Outside the post, the rail returns the shot");
+                SetPuck(new Vector2(rail + sign, 369.5f + 84 * post), new Vector2(-420 * sign, 0));
+                for (int n = 0; n < 30; n++) tick(1f / 180);
+                Check(game.LeftScore + game.RightScore == beforeGoal + 1, "Just inside the post scores once");
+            }
+            int points = game.LeftScore + game.RightScore;
+            SetPuck(new Vector2(rail - sign * 21, 369.5f), new Vector2(-12 * sign, 228));
+            for (int n = 0; n < 60; n++) tick(1f / 180);
+            Check(game.LeftScore + game.RightScore == points + 1, "Shallow shot entering the goal is not steered away");
         }
         InputSystem.RemoveDevice(two);
         yield return null;
