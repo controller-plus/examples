@@ -6,7 +6,7 @@
 
 [Play on an Apple silicon Mac](https://controller.plus/downloads#puck-duel) · [Read the code](#read-the-code) · [Build a player](#build-a-player)
 
-Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.31.2 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
+Use Unity Hub to open this folder with Unity 6000.7.0f1. Let Package Manager finish fetching the Unity dependencies, including Input System 6.7.0. Controller+ Input 0.34.2 is embedded under `Packages/plus.controller.input`. The scene is already in Assets. You can skip importing the package sample.
 
 1. Open `Assets/PuckDuel/PuckDuel.unity` and press **Play**.
 2. Scan the QR code on screen with a phone, connect a regular controller or use the keyboard. Local controllers work offline. The phone room uses the Controller+ service.
@@ -78,7 +78,7 @@ The in-game controls guide changes with each seat. Here the phone player has a *
 
 In **File → Build Profiles**, select a desktop platform with build support installed. Check that `Assets/PuckDuel/PuckDuel.unity` is enabled in the Scene List. Choose **Build** and an empty output folder. Start a standalone player with `--offline` to skip opening a phone room.
 
-The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.31.2/docs/puck-duel.md) for the reusable picker.
+The [Mac download](https://controller.plus/downloads#puck-duel) is for Apple silicon. See [the Unity integration](https://github.com/controller-plus/sdk/blob/v0.34.2/docs/puck-duel.md) for the reusable picker.
 
 ## Read the code
 

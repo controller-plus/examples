@@ -1,5 +1,13 @@
 # Changes
 
+## 1.5.0 (23 December 2026)
+
+- The browser games are the ones you play on [controller.plus/play](https://controller.plus/play) now. Bumper Circuit is a night race in electric bumper cars at a funfair. Sky Slalom flies through striped rings down a red-rock canyon. Rally Court and Racket Demo have redrawn courts.
+- Racket Demo starts in two steps: tap MOTION, then hold the racket straight until the bar is full. A slow first ball follows.
+- Everything uses SDK 0.34.2. A phone that lost its Wi-Fi comes back on the same seat within seconds. In the side picker it gets its side back too.
+- The local starters keep running when a browser sends a broken connection request. Before, one such request ended the game.
+- The Unity package inside Puck Duel keeps every phone connected while a game loads a scene. The Puck Duel downloads stay at 1.4.3.
+
 ## 1.4.1 (22 December 2026)
 
 Puck Duel 1.4.3 uses Controller+ Input 0.31.2. A puck squeezed against the boards comes back into the rink. Unity checks now cover both bot goals, all four rails, corners under pressure and shots on either side of the posts.

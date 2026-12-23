@@ -35,7 +35,7 @@ Replace `192.168.1.20` below with this computer's LAN IP. Both phones must be ab
 
 The QR includes the chosen origin. The default origin is loopback and works only for testing on this computer. Ports are restricted to 49200–49299. Keep the game window focused; its Esc and Backspace keys belong to pygame.
 
-Python starts `host.mjs`, reads the host credentials privately through a pipe, then uses the [Python package](https://github.com/controller-plus/sdk/blob/v0.31.2/integrations/python/README.md) over JSON WebSocket. Node serves the stock phone controller and QR; Python owns the game. `websocket-client` is the package's only runtime dependency; `pygame-ce` draws the example. `requirements.txt` repeats the transport constraint so setup is explicit. No relay, service account or custom Python WebSocket server is required.
+Python starts `host.mjs`, reads the host credentials privately through a pipe, then uses the [Python package](https://github.com/controller-plus/sdk/blob/v0.34.2/integrations/python/README.md) over JSON WebSocket. Node serves the stock phone controller and QR; Python owns the game. `websocket-client` is the package's only runtime dependency; `pygame-ce` draws the example. `requirements.txt` repeats the transport constraint so setup is explicit. No relay, service account or custom Python WebSocket server is required.
 
 The stdout readiness line contains a temporary **player invitation**, suitable for a local launcher. Do not save/share the host's private credential object. QR updates use the local `/qr.png` endpoint. Feedback receipts confirm the browser code path, not physical output. Sound or vibration may be unavailable; dot animation and score stay visible.
 
