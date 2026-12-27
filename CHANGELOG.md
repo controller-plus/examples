@@ -1,5 +1,9 @@
 # Changes
 
+## 1.5.1 (2026-12-27)
+
+Rally Court accepts keyboard presses and releases when the page has no permission to read physical gamepads. The local example includes the fallback so the Unity project and SDK pin can stay unchanged.
+
 ## 1.5.0 (23 December 2026)
 
 - The browser games are the ones you play on [controller.plus/play](https://controller.plus/play) now. Bumper Circuit is a night race in electric bumper cars at a funfair. Sky Slalom flies through striped rings down a red-rock canyon. Rally Court and Racket Demo have redrawn courts.
