@@ -12,7 +12,8 @@ import {flightAttitude, rotate} from './demo-flight.mjs';
 import {createKit, skyDome, puffMesh, puffTexture, glowTexture, buildPlane} from './flight-art.mjs';
 import {createPlaneSound} from './plane-sound.mjs';
 import {renderGame} from './render.mjs';
-import {planeStatus, currentTip, LINE, linePoints} from './plane-demo.mjs';
+import {planeStatus, currentTip, LINE, linePoints, planeMenu} from './plane-demo.mjs';
+import {drawMenu, menuFoot} from './pause-menu.mjs';
 queueMicrotask(() => import('./scene.mjs').then(({registerSceneRenderer}) =>
   registerSceneRenderer('plane-3d', () => import('./plane-scene.mjs'))));
 
@@ -609,12 +610,12 @@ function hud(ctx, s, w, h, now, {eventShown, camera, originX, originZ, reduced})
     text(ctx, line, 640, 678, 19, 700, needsHelp ? INK : '#ffffff', 'center');
   }
   controller(ctx, p, status, now);
-  if (p.paused || !p.connected) {
-    ctx.fillStyle = 'rgba(8,24,30,.45)'; ctx.fillRect(0, 0, 1280, 720);
+  if (p.paused || !p.connected) {ctx.fillStyle = 'rgba(8,24,30,.4)'; ctx.fillRect(-2000, -2000, 5280, 4720);}
+  if (!p.connected) {
     pill(ctx, 440, 318, 400, 84, 'rgba(255,252,240,.96)');
-    text(ctx, p.connected ? 'Paused' : 'Controller disconnected', 640, 346, 26, 800, INK, 'center');
+    text(ctx, 'Controller disconnected', 640, 346, 26, 800, INK, 'center');
     text(ctx, status.tv, 640, 378, 15, 600, '#40626a', 'center');
-  }
+  } else if (p.menu) drawMenu(ctx, p, planeMenu(p), {y: 214, foot: menuFoot(mode, s.players?.[0]?.source), accent: GOLD, ink: INK, panel: 'rgba(10,32,42,.92)', text: '#ffffff', soft: 'rgba(255,255,255,.75)', font: FONT});
 }
 
 // The clean line, under the rings: points, the chain, and what the next clean ring is worth.
@@ -637,8 +638,11 @@ function linePanel(ctx, p) {
 // light as they are pressed.
 function controller(ctx, p, status, now) {
   const input = p.input || {x: 0, y: 0, throttle: 0, keys: []}, mode = p.mode || 'flight', ok = ['tilt', 'gamepad', 'keyboard'].includes(status.state);
-  const x0 = 34, y0 = 622;
-  pill(ctx, x0 - 12, y0 - 40, 236, 80, 'rgba(10,32,42,.52)');
+  const x0 = 34, y0 = 622, lx = x0 + 112;
+  const label = mode === 'flight' ? (status.state === 'tilt' ? 'TILT ON' : status.state === 'drag' ? 'DRAG' : 'TILT OFF') : mode === 'gamepad' ? 'GAMEPAD' : 'KEYBOARD';
+  ctx.font = `900 12px ${FONT}`;
+  // As wide as its longest word needs, with the round end's room after it.
+  pill(ctx, x0 - 12, y0 - 40, Math.max(236, lx + 38 + ctx.measureText(label).width + 26 - (x0 - 12)), 80, 'rgba(10,32,42,.52)');
   ctx.save(); ctx.translate(x0 + 40, y0 - 2);
   if (mode === 'flight') {
     ctx.rotate(input.x * 40 * Math.PI / 180);
@@ -663,11 +667,10 @@ function controller(ctx, p, status, now) {
     ctx.fillRect(ax - 2, Math.min(ay, ay + tip * .5), 4, Math.abs(tip * .5));
   }
   // The speed lever: a track and a knob at the throttle setting (gold while boosting).
-  const lx = x0 + 112, top = y0 - 28, h = 44, t = p.boosting ? 1 : clamp(p.throttle ?? 0, 0, 1);
+  const top = y0 - 28, h = 44, t = p.boosting ? 1 : clamp(p.throttle ?? 0, 0, 1);
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.roundRect(lx - 3, top, 6, h, 3); ctx.fill();
   ctx.fillStyle = p.boosting ? GOLD : '#ffffff'; ctx.beginPath(); ctx.roundRect(lx - 9, top + h * (1 - t) - 4, 18, 8, 4); ctx.fill();
   text(ctx, 'SPEED', lx, y0 + 28, 9, 900, 'rgba(255,255,255,.7)', 'center');
-  const label = mode === 'flight' ? (status.state === 'tilt' ? 'TILT ON' : status.state === 'drag' ? 'DRAG' : 'TILT OFF') : mode === 'gamepad' ? 'GAMEPAD' : 'KEYBOARD';
   ctx.fillStyle = ok ? '#7ef0a8' : '#ffc46b'; ctx.beginPath(); ctx.arc(lx + 28, y0 - 14, 4.5, 0, TAU); ctx.fill();
   text(ctx, label, lx + 38, y0 - 14, 12, 900, '#ffffff');
   const keys = p.input?.keys || [], names = mode === 'keyboard' ? ['SPACE', 'SHIFT', 'X', 'Y'] : ['FIRE', 'BRAKE', 'STEADY', 'BOOST'];

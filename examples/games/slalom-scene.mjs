@@ -10,6 +10,8 @@
 // 1920 x 1080. The simulation's world has +x to the pilot's right on screen, so the renderer
 // mirrors x into Three.js's right-handed space.
 import * as T from '../../vendor/three/three.module.min.js';
+import {slalomMenu} from './flight.mjs';
+import {drawMenu, menuFoot} from './pause-menu.mjs';
 import {createKit, skyDome, puffMesh, puffTexture, glowTexture, buildPlane} from './flight-art.mjs';
 import {courseOf, block, BLOCK} from './slalom-city.mjs';
 import {eulerAttitude} from './demo-flight.mjs';
@@ -666,8 +668,9 @@ function hud(ctx, s, p, vp, view, now, reduced, count) {
     if (!front || Math.abs(nx) > 1 || Math.abs(ny) > 1 || d > 1400) continue;
     board(ctx, o.name, cx + nx * vp.w / 2, vp.y + vp.h / 2 - ny * vp.h / 2, Math.max(10, 13 * k * clamp(400 / d, .6, 1.2)), o.color || '#ffffff', INK, {padX: .45});
   }
-  // The moment: through, missed, a balloon, a bump. Explained in a few words.
-  if (recent && p.finished == null) {
+  // The moment: through, missed, a balloon, a bump. Explained in a few words, unless an open menu is there.
+  const waits = !!p.menu || p.connected === false;
+  if (waits) {/* below */} else if (recent && p.finished == null) {
     const age = t - last.t, pass = last.result === 'pass', dared = last.result === 'dare';
     ctx.save(); ctx.globalAlpha = Math.min(1, (1 - age / .9) * 1.6);
     const grow = reduced ? 1 : 1 + Math.max(0, .18 - age) * 1.4;
@@ -679,13 +682,22 @@ function hud(ctx, s, p, vp, view, now, reduced, count) {
     const words = p.notice.text.replace('BALLOON POPPED -1S', 'BALLOON  −1 S').replace('HIT A ROCK +1.5S', 'BUMPED THE ROCK +1.5 S').replace('GROUND HIT +1.5S', 'TOO LOW +1.5 S').replace('BACK ON COURSE +3S', 'BACK ON COURSE +3 S');
     board(ctx, words, cx, vp.y + vp.h * .29, 22 * k, /BALLOON/.test(words) ? CREAM : INK, /BALLOON/.test(words) ? INK : '#ffffff');
   }
-  if (p.lifting > .6 && p.finished == null && !recent) board(ctx, 'PULLING UP', cx, vp.y + vp.h * .37, 15 * k, YELLOW, INK);
+  if (p.lifting > .6 && p.finished == null && !recent && !waits) board(ctx, 'PULLING UP', cx, vp.y + vp.h * .37, 15 * k, YELLOW, INK);
   if (p.finished != null && s.phase !== 'end') {
     tag(ctx, cx - 200 * k, vp.y + vp.h * .36, 400 * k, 80 * k, 'rgba(23,19,28,.9)', 12 * k);
     inked(ctx, `FINISHED ${clock(p.total)}`, cx, vp.y + vp.h * .36 + 32 * k, 32 * k, YELLOW);
     text(ctx, `${p.passed}/${s.gates.length} rings · ${p.dared || 0} red · ${p.popped} balloons`, cx, vp.y + vp.h * .36 + 62 * k, 14 * k, 800, CREAM, 'center');
   }
   if (count === 1) controller(ctx, p, vp, k, s);
+  if (waits && s.phase !== 'end') {
+    // This pilot's own part of the picture waits; the others fly on.
+    ctx.fillStyle = 'rgba(40,20,10,.45)'; ctx.fillRect(vp.x, vp.y, vp.w, vp.h);
+    if (p.connected === false) board(ctx, 'Reconnect to fly on', cx, vp.y + vp.h / 2, 26 * k, CREAM, INK);
+    else {
+      const size = Math.min(k, vp.w / 520); ctx.translate(count > 1 ? cx - 216 * size : vp.x + 72 * size, vp.y + (count > 1 ? 130 : 214) * size); ctx.scale(size, size);
+      drawMenu(ctx, p, slalomMenu(s, p), {x: 0, y: 0, foot: menuFoot(p.mode, p.source), accent: YELLOW, ink: INK, panel: 'rgba(23,19,28,.94)', text: '#ffffff', soft: CREAM, font: FONT, radius: 14});
+    }
+  }
   ctx.restore();
 }
 
@@ -737,11 +749,6 @@ function overlay(ctx, s, width, height, now, options) {
     }
   } else if (s.phase === 'play' && s.time < .9) {
     ctx.save(); ctx.globalAlpha = 1 - s.time / .9; inked(ctx, 'GO!', 640, 330, 130 * (1 + s.time * .25), YELLOW); ctx.restore();
-  }
-  if (s.paused && s.phase !== 'end') {
-    ctx.fillStyle = 'rgba(40,20,10,.45)'; ctx.fillRect(0, 0, 1280, 720);
-    tag(ctx, 430, 314, 420, 84, CREAM, 14);
-    text(ctx, 'Paused', 640, 342, 28, 900, INK, 'center'); text(ctx, 'Press START on your phone, or reconnect, to fly on.', 640, 374, 16, 700, '#5a4a40', 'center');
   }
   if (s.phase === 'end') {
     const r = s.result || {}, people = s.pilots.filter(p => !p.bot), solo = people.length === 1, me = people[0];

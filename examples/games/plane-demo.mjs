@@ -15,6 +15,7 @@ import {phoneCue, press, clamp} from './common.mjs';
 import {approach, createDemo, initialVehicle, demoInput, demoEvent, connectDemo, demoMode, round, vehicleContacts} from './demo-common.mjs';
 import {resolveScenery, flightSurface, chunkObjects, rockShape, chunkSize, riverX} from './demo-world.mjs';
 import {rotate, yawAttitude, turn, slerp, attitudeAngles, eulerAttitude} from './demo-flight.mjs';
+import {closeMenu, menuFields, menuLines} from './pause-menu.mjs';
 import {renderPlane} from './plane-scene.mjs';
 
 export const definition = {
@@ -24,13 +25,32 @@ export const definition = {
   features: ['tilt', 'lcd', 'attitude', 'rumble', 'sound'],
   controls: {roll: 'stick.left.x', pitch: 'stick.left.y', throttle: ['stick.right.y', 'trigger.right'],
     fire: 'face.south', brake: ['face.east', 'trigger.left'], level: ['face.west', 'stick.left.press'], boost: 'face.north',
-    stunt: ['shoulder.left', 'shoulder.right'], camera: ['menu.select', 'stick.right.press'], pause: 'menu.start'},
+    stunt: ['shoulder.left', 'shoulder.right'], camera: ['menu.select', 'stick.right.press'], menu: 'menu.start'},
   instructions: {
-    flight: 'Tap “TAP FOR TILT”, then tilt to fly through the rings. Tilt sideways to turn; pull the top of the phone toward you to climb, push it away to dive. Tilt all the way to roll; pull all the way back to loop. The plane levels itself when you hold still. The lever sets speed. FIRE launches fireworks, BOOST gives full power, BRAKE slows, STEADY levels the wings. Hold the phone comfortably and tap the small LEVEL key to centre tilt. SELECT changes the view; START pauses.',
-    gamepad: 'Left stick flies through the rings: up dives, down climbs. Pull it all the way back to loop; L or R rolls. Right stick up or R2 sets speed. FIRE launches fireworks, BOOST gives full power, BRAKE or L2 slows, STEADY levels the wings. SELECT changes the view; START pauses.',
-    keyboard: 'Arrow keys fly through the rings: up dives, down climbs. Tap an arrow twice to roll, or the down arrow twice to loop. Space launches fireworks, hold E for full power or Y to boost, Shift slows, X levels the wings. R changes the view; Enter pauses.'
+    flight: 'Tilt to fly through the rings: pull the top of the phone toward you to climb, push it away to dive. Tilt all the way to roll, pull all the way back to loop. The lever sets your speed. START opens the menu.',
+    gamepad: 'Left stick flies through the rings: up dives, down climbs. Pull it all the way back to loop; L or R rolls. R2 sets your speed. START opens the menu.',
+    keyboard: 'Arrow keys fly through the rings: up dives, down climbs. Tap an arrow twice to roll, or the down arrow twice to loop. E sets your speed. Enter opens the menu.'
+  },
+  // The same, one control to a line.
+  help: {
+    flight: [['Tilt', 'Turn, climb and dive'], ['Full tilt', 'Roll or loop'], ['Lever', 'Speed'], ['BOOST', 'Full power'], ['FIRE', 'Fireworks'], ['STEADY', 'Level the wings'], ['START', 'Menu']],
+    gamepad: [['Left stick', 'Turn, climb and dive'], ['R2', 'Speed'], ['L2 or BRAKE', 'Slow down'], ['BOOST', 'Full power'], ['L or R', 'Roll'], ['FIRE', 'Fireworks'], ['STEADY', 'Level the wings'], ['START', 'Menu']],
+    keyboard: [['Arrow keys', 'Turn, climb and dive'], ['Arrow twice', 'Roll or loop'], ['E', 'Speed'], ['Y', 'Full power'], ['Shift', 'Slow down'], ['Space', 'Fireworks'], ['X', 'Level the wings'], ['Enter', 'Menu']]
   }
 };
+// The Flight controller this game asks for: BOOST by the throttle, FIRE and STEADY under the other thumb. The
+// lever slows the plane, so there is no brake key beside it.
+const COCKPIT = Object.freeze({left: {button: 'face.north', label: 'BOOST', look: 'boost'},
+  right: [{button: 'face.south', label: 'FIRE', look: 'fire'}, {button: 'face.west', label: 'STEADY'}]});
+/** The START menu. */
+export const planeMenu = p => [
+  {id: 'resume', label: 'RESUME', help: 'Fly on.'},
+  {id: 'view', label: 'CHANGE VIEW', value: p.camera ? 'FAR' : 'NEAR', help: 'How far back you watch from.'},
+];
+const MENU = {rows: planeMenu, choose(g, row, input) {
+  const p = g.public.vehicle;
+  if (row === 'view') p.camera = (p.camera + 1) % 2; else closeMenu(p, input);
+}};
 
 const DEG = Math.PI / 180;
 const BANK_MAX = 65 * DEG, CLIMB_MAX = 38 * DEG, DIVE_MAX = 42 * DEG;
@@ -62,7 +82,7 @@ const TIP_SECONDS = 8;
 export function create(players, seed = 1) {
   const g = createDemo(definition, players, seed), source = players[0].source;
   const mode = source === 'keyboard' || players[0].id === 'keyboard' ? 'keyboard' : source === 'gamepad' ? 'gamepad' : 'flight';
-  g.public.vehicle = {...initialVehicle(players[0].id), mode,
+  g.public.vehicle = {...initialVehicle(players[0].id, source), mode,
     x: START.x, y: START.y, z: START.z, yaw: START.yaw, roll: 0, pitch: 0,
     attitude: yawAttitude(START.yaw), attitudeAt: 0, angularVelocity: [0, 0, 0], turnRate: 0,
     velocity: [Math.sin(START.yaw) * 46, 0, Math.cos(START.yaw) * 46], bounce: [0, 0, 0], recovery: 0, tumble: [0, 0, 0], flares: [],
@@ -312,9 +332,9 @@ export const currentTip = p => p.tip && p.tip.index < TIPS.length ? TIPS[p.tip.i
 export function step(g, inputs, dt) {
   if (!Number.isFinite(dt) || dt <= 0) return;
   dt = Math.min(dt, .1);
-  const {p, input, buttons, edge} = demoInput(g, inputs), s = g.public;
+  const {p, input, buttons, edge, play} = demoInput(g, inputs, MENU), s = g.public;
   migrate(g, p);
-  if (s.paused) return;
+  if (!play) return;
   const pad = p.mode === 'gamepad' || p.mode === 'keyboard';
   if (edge(8) || pad && edge(11)) p.camera = (p.camera + 1) % 2;
   // The analog stick and tilt fly in proportion. The D-pad and arrow keys are all-or-nothing, so
@@ -333,7 +353,7 @@ export function step(g, inputs, dt) {
   const fire = edge(0);
   p.boosting = buttons[3] > .5;
   p.throttle = p.boosting ? 1 : p.input.throttle;
-  p.brake = Math.max(buttons[1], pad ? buttons[6] : 0);
+  p.brake = Math.max(buttons[1], buttons[6]);
   if (p.boosting) p.tip.done.boost = true;
   p.contact = null;
   const seed = s.seed;
@@ -465,9 +485,8 @@ function direction(p) {
 }
 const EVENT_LCD = {ring: e => e.clean ? `CLEAN X${e.chain} +${e.points}` : e.points ? `RING ${e.n} +${e.points}` : `RING ${e.n}!`, miss: () => 'NEW RINGS AHEAD', loop: () => 'LOOP!', roll: () => 'ROLL!'};
 export function planeStatus(p) {
-  const mode = demoMode(p, 'plane'), keyboard = mode === 'keyboard', pause = keyboard ? 'Enter' : 'START';
+  const mode = demoMode(p, 'plane');
   if (!p.connected) return {state: 'disconnected', tv: `Reconnect your ${mode === 'flight' ? 'phone' : 'controller'} to keep flying.`, lcd: ['RECONNECT TO PLAY', '']};
-  if (p.paused) return {state: 'paused', tv: `Paused. Press ${pause} to fly on.`, lcd: ['PAUSED', `${pause.toUpperCase()} TO CONTINUE`]};
   if (mode === 'keyboard') return {state: 'keyboard', tv: 'Arrow keys fly. Tap one twice to roll or loop.', lcd: ['KEYBOARD', '']};
   if (mode === 'gamepad') return {state: 'gamepad', tv: 'Left stick flies. L or R rolls.', lcd: ['GAMEPAD', '']};
   const tilt = p.motion?.tilt;
@@ -488,8 +507,9 @@ export function view(g, id) {
     labels: 'classic', motion: 'flight', modes: definition.modes, hint: definition.instructions[mode],
     faceLabels: {'face.south': 'FIRE', 'face.east': 'BRAKE', 'face.west': 'STEADY', 'face.north': 'BOOST'},
     captions: {'stick.left': 'Fly', 'stick.right': 'Speed', 'trigger.right': 'Speed', 'trigger.left': 'Brake', 'shoulder.left': 'Roll left', 'shoulder.right': 'Roll right',
-      'stick.left.press': 'Level', 'stick.right.press': 'View', 'face.south': 'Fireworks', 'face.east': 'Brake', 'face.west': 'Steady', 'face.north': 'Boost', 'menu.select': 'View', 'menu.start': 'Pause'},
-    instruments: {lcd: [`${Math.round(p.speed * 3.6)} KM/H  RINGS ${rings}`.slice(0, 20), ...lcd.map(line => line.slice(0, 20))],
+      'stick.left.press': 'Level', 'stick.right.press': 'View', 'face.south': 'Fireworks', 'face.east': 'Brake', 'face.west': 'Steady', 'face.north': 'Boost', 'menu.select': 'View', 'menu.start': 'Menu'},
+    ...(mode === 'flight' ? {cockpit: COCKPIT} : {}), ...menuFields(p, planeMenu(p)),
+    instruments: {lcd: p.menu ? menuLines(p, planeMenu(p)) : [`${Math.round(p.speed * 3.6)} KM/H  RINGS ${rings}`.slice(0, 20), ...lcd.map(line => line.slice(0, 20))],
       attitude: {roll: round(p.roll * 180 / Math.PI), pitch: round(p.pitch * 180 / Math.PI)}, stall: false}};
 }
 export function connect(host, game, options) {return connectDemo(host, game, {definition, step, event, view}, options);}

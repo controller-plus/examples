@@ -42,6 +42,13 @@ export function buttonEdges(game, id, input) {
   return index => !!((mask & ~previous) & (1 << index));
 }
 
+/** How full a button's ring is, for a view: whole percent and never more than there is, so a ring that
+ *  reaches a button's `needs` on the phone has reached it in the game too. */
+export const ringLevel = value => Math.floor(clamp(value || 0, 0, 1) * 100 + 1e-9) / 100;
+
+/** Sends the players' views after this step instead of within a tenth of a second (a menu's cursor moved). */
+export const syncSoon = game => {game.secret.syncSoon = true;};
+
 // Effects are private, bounded and serializable. A host drains them after each simulation step.
 // `vibrate: false` plays the cue's sound with no vibration at all (an empty pattern): for small
 // sounds that would only make the phone buzz all the time.
@@ -178,7 +185,7 @@ export function connectGame(host, game, module, {autoStart = true, intervalMs = 
     }
     deliverPhoneCues(game, host, connected);
     elapsed += dt;
-    if (elapsed >= .1 || game.public.phase === 'end') {elapsed = 0; sync();}
+    if (elapsed >= .1 || game.secret.syncSoon || game.public.phase === 'end') {elapsed = 0; delete game.secret.syncSoon; sync();}
     if (game.public.phase === 'end') {
       ended = true;
       if (timer) clearInterval(timer);

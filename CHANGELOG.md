@@ -1,5 +1,13 @@
 # Changes
 
+## 1.6.0 (31 December 2026)
+
+- The driving and flying games put their own large buttons beside the pedals: DRIFT next to the brake and BOOST next to the gas in Car Demo and Bumper Circuit, with a ring of lights that shows how much boost is left. The arrows and the four small buttons are gone from their wheel.
+- START opens a menu on the phone in Car Demo, Plane Demo, Bumper Circuit and Sky Slalom. RESET CAR is in there now.
+- While a room waits for players, the chosen game plays itself behind its title.
+- [Wheel race](examples/wheel-race) has a BOOST button and shows how to name the buttons your own game uses. [Flight](examples/flight) does the same with SIGNAL.
+- Everything uses SDK 0.44.4, the Unity package inside Puck Duel included. The Puck Duel downloads stay at 1.4.3.
+
 ## 1.5.1 (2026-12-27)
 
 Rally Court accepts keyboard presses and releases when the page has no permission to read physical gamepads. The local example includes the fallback so the Unity project and SDK pin can stay unchanged.

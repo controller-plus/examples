@@ -3,7 +3,9 @@
  *
  *   const scene = createScene(canvas, { audio: true });
  *   session.on("state", (frame) => scene.push(frame.game)); // every server state frame
- *   scene.setLobby({ gameId, title, genre, description, players, room, minPlayers });
+ *   scene.setLobby({ gameId, title, genre, description, players, qr, room, minPlayers, maxPlayers });
+ *                                                            // the game plays itself behind this title, silently,
+ *                                                            // until the first push; scene.push(null) goes back to it
  *   scene.start();                                           // own requestAnimationFrame loop
  *   button.onclick = () => scene.enableAudio();              // browsers need a user gesture
  *   scene.setMuted(true);                                    // master mute
@@ -20,6 +22,7 @@
  */
 import {
   renderGame,
+  renderLobbyCard,
   SCREEN_W,
   FONTS,
   drawText,
@@ -34,11 +37,13 @@ import {
   drawOrbitBurst,
 } from "./render.mjs";
 import {GAMES} from './index.mjs';
+import {drawRaceMenus} from './racer.mjs';
+import {canAttract, createAttract} from './attract.mjs';
 
 const TAU = Math.PI * 2;
 // A 3D renderer owns a private WebGL canvas, composited into the host's 2D canvas.
 // Switching back to a canvas game keeps its original context and host API.
-const RENDERERS = new Map([['tennis-3d', () => import('./tennis-scene.mjs')], ['gamepad-3d', () => import('./gamepad-scene.mjs')], ['shooter-3d', () => import('./shooter-scene.mjs')],
+const RENDERERS = new Map([['tennis-3d', () => import('./tennis-scene.mjs')], ['racket-3d', () => import('./racket-scene.mjs')], ['gamepad-3d', () => import('./gamepad-scene.mjs')], ['shooter-3d', () => import('./shooter-scene.mjs')],
   // Run and Gun Demo is the same range seen from further back, with its character.
   ['run-and-gun-3d', () => import('./town-scene.mjs')]]);
 export function registerSceneRenderer(id, load) {
@@ -757,6 +762,7 @@ function racerDirector(S) {
       }
     },
     draw(layer, ctx) {
+      if (layer === "hud" && S.view?.cars) drawRaceMenus(ctx, S.view);
       if (layer !== "ground" || !skids.length) return;
       // Skid marks fade over four seconds; drawn in alpha buckets to keep it cheap.
       const life = 4;
@@ -1381,6 +1387,18 @@ export function createScene(canvas, options = {}) {
   let trauma = 0, phase = null, prevPhase = null, phaseStart = 0;
   const stats = { fps: 0, frameMs: 0, frames: 0, windowStart: 0, renderLag: 0, interval: 0 };
   let errorLogged = false;
+  // Between push(null) and the next real state the room waits, and the chosen game plays itself behind the
+  // lobby's title (attract.mjs), without a sound. `attract: false` keeps the still picture instead.
+  // With reduced motion it is one still picture: `still` knows when and of what it was drawn.
+  let live = false, show = null, still = null;
+  const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+  // Rally Court shows people who have joined how their phone moves the racket, so it keeps its own picture then.
+  const ownPicture = () => lobby?.players?.length > 0 && !!GAMES[lobby?.gameId]?.inputPreview;
+  const quiet = sound && new Proxy(sound, {get(target, key) {
+    if (!live) {if (key === "enabled") return false; if (key === "muted") return true; if (key === "play") return () => {};}
+    const value = target[key];
+    return typeof value === "function" ? value.bind(target) : value;
+  }});
   let rendererId = null, custom = null, loading = null, rendererError = null, destroyed = false, unknownSince = null;
 
   function selectRenderer(state) {
@@ -1402,7 +1420,7 @@ export function createScene(canvas, options = {}) {
       loading = pending;
       pending.then(module => {
         if (destroyed || loading !== pending) return;
-        custom = module.createRenderer({sound, maxPixels: Math.min(maxPixels, 1920 * 1080)});
+        custom = module.createRenderer({sound: quiet, maxPixels: Math.min(maxPixels, 1920 * 1080)});
       }).catch(error => {if (loading === pending) {rendererError = error; console.error('Controller+ 3D scene failed:', error);}});
     }
     return id;
@@ -1421,25 +1439,28 @@ export function createScene(canvas, options = {}) {
     now: 0,
     view: null,
     particle: (p) => particles.add(p),
-    sound: (name, arg, gap) => sound?.play(name, arg, gap),
+    sound: (name, arg, gap) => quiet?.play(name, arg, gap),
     shake: (amount) => {
+      if (!live) return;
       trauma = Math.min(1, trauma + amount);
     },
     mark: (key) => markers.set(key, S.now),
     flash: (key, dur = 0.2) => flashes.set(key, { t0: S.now, dur }),
     later: (delay, fn) => timers.push({ at: S.now + delay, fn }),
     banner(text, o = {}) {
+      if (!live) return;
       const active = banners.filter((b) => S.now - b.t0 < b.dur);
       const start = active.length ? Math.max(S.now, ...active.map((b) => b.t0 + b.dur * 0.7)) : S.now;
       banners.push({ text, t0: start, dur: o.dur ?? 1.7, color: o.color ?? "#ffd166", sub: o.sub, size: o.size, y: o.y, family: o.family });
       if (o.sound) S.later(start - S.now, () => S.sound(o.sound));
     },
     toast(text, color = "#ffd166") {
-      if (phase === "end") return; // the results screen owns the stage
+      if (phase === "end" || !live) return; // the results screen owns the stage, and so does a lobby's title
       toasts.push({ text, color, t0: S.now, dur: 2.4 });
       if (toasts.length > 6) toasts.shift();
     },
     confetti(colors) {
+      if (!live) return;
       const palette = [...new Set([...(colors || []), "#ffd166", "#ffffff"])];
       for (let i = 0; i < 150; i++)
         particles.add({ kind: KIND.CONFETTI, layer: "top", x: rand(0, SCREEN_W), y: rand(-80, -10), vx: rand(-50, 50), vy: rand(80, 220), life: rand(2.4, 3.6), size: rand(8, 13), color: pick(palette), grav: 90, drag: 0.6, spin: rand(-9, 9), rot: rand(0, TAU) });
@@ -1463,20 +1484,36 @@ export function createScene(canvas, options = {}) {
     if (state && state.id !== gameId) {
       gameId = state.id;
       director = (DIRECTORS[gameId] || NO_DIRECTOR)(S);
-      sound?.setGame(gameId);
+      if (live) sound?.setGame(gameId);
     }
     director.reset();
   }
 
+  function clear() {
+    snaps.length = 0;
+    S.view = null;
+    if (gameId !== null) resetRound(null);
+    gameId = null;
+    director = NO_DIRECTOR();
+  }
+  /** The next state of a running game, or null while the room waits for one. */
   function push(state) {
+    if (!state) {if (live) {clear(); live = false;} return;}
+    if (!live) {clear(); live = true; show = null;}
+    take(state);
+  }
+  /** Lets the waiting game play on by `dt`. With reduced motion it stands still on a good moment. */
+  function attract(dt) {
+    const id = lobby?.gameId;
+    if (options.attract === false || ownPicture() || !canAttract(id)) {if (snaps.length) clear(); show = null; return;}
+    if (show?.id !== id) {clear(); show = createAttract(id); if (still) {for (let t = 0; t < 2; t += .1) show.step(.1); take(show.picture());}}
+    // It waits for its 3D scene, so that it fades in on the picture rather than behind it.
+    if (still || snaps.length && selectRenderer(snaps.at(-1).state) && !custom) return;
+    show.step(dt);
+    take(show.picture());
+  }
+  function take(state) {
     const now = performance.now() / 1000;
-    if (!state) {
-      snaps.length = 0;
-      if (gameId !== null) resetRound(null);
-      gameId = null;
-      director = NO_DIRECTOR();
-      return;
-    }
     const S0 = simClock(state);
     const last = snaps.at(-1);
     if (!last || last.state.id !== state.id || S0 < last.S - 1e-3 || S0 - last.S > 3) {
@@ -1544,15 +1581,29 @@ export function createScene(canvas, options = {}) {
 
   function frame(ms) {
     raf = requestAnimationFrame(frame);
-    const t0 = performance.now();
-    const now = ms / 1000;
-    const dt = lastFrame ? clamp(now - lastFrame, 0, 0.1) : 1 / 60;
-    lastFrame = now;
-    S.now = now;
+    const t0 = performance.now(), real = ms / 1000;
+    let now = real, dt = lastFrame ? clamp(real - lastFrame, 0, 0.1) : 1 / 60;
+    lastFrame = real;
     try {
       resize();
-      if (!snaps.length) {
-        drawScene(null, { time: now, lobby });
+      if (live || !calm?.matches || ownPicture()) still = null;
+      else {
+        // Reduced motion: time stands still, and the picture is drawn again only when something in it is new.
+        // Once a second as well, for letters and pictures that arrive later.
+        const key = [canvas.width, canvas.height, !!custom, !!rendererError].join();
+        if (still && still.lobby === lobby && still.key === key && real - still.drawn < 1) return;
+        if (still) dt = 0;
+        else still = { at: now };
+        Object.assign(still, { lobby, key, drawn: real });
+        now = still.at;
+      }
+      S.now = now;
+      if (!live) attract(dt);
+      // Its 3D scene is loading, or this computer has none: the lobby's own picture.
+      const waits = !live && snaps.length > 0, poster = waits && selectRenderer(snaps.at(-1).state) && !custom;
+      if (!snaps.length || poster) {
+        if (poster) renderGame(ctx, null, { time: now, lobby });
+        else drawScene(null, { time: now, lobby });
       } else {
         // Where on the server timeline to draw.
         const latest = snaps.at(-1);
@@ -1591,7 +1642,7 @@ export function createScene(canvas, options = {}) {
         const t = span > 1e-6 ? clamp((renderS - a.S) / span, 0, 1) : 0;
         const view = blend(a.state, b.state, t, span, renderS, a.S, b.S, latest.state);
         S.view = view;
-        director.update(view, dt);
+        if (dt) director.update(view, dt);
         for (let i = timers.length - 1; i >= 0; i--)
           if (timers[i].at <= now) {
             const fn = timers[i].fn;
@@ -1605,7 +1656,14 @@ export function createScene(canvas, options = {}) {
         fx.shakeY = shake * (Math.cos(now * 41.7) * 0.6 + Math.sin(now * 19.9) * 0.4);
         fx.phaseAge = phase === null ? Infinity : now - phaseStart;
         fx.prevPhase = prevPhase;
-        drawScene(view, { time: now, fx });
+        drawScene(view, waits ? { time: now, fx, gameplayOnly: true } : { time: now, fx });
+        if (waits) {
+          // The game moves up a little, so that its action is above the title.
+          const w = canvas.width, h = canvas.height, lift = Math.round(show.lift * h);
+          if (lift) ctx.drawImage(ctx.canvas, 0, lift, w, h - lift, 0, 0, w, h - lift);
+          if (show.dark > 0 && !still) {ctx.fillStyle = `rgba(7,9,15,${show.dark})`; ctx.fillRect(0, 0, w, h);}
+          renderLobbyCard(ctx, lobby, { time: now, floor: 1 - show.lift });
+        }
         while (banners.length && S.now - banners[0].t0 > banners[0].dur) banners.shift();
         while (toasts.length && S.now - toasts[0].t0 > toasts[0].dur) toasts.shift();
       }
@@ -1614,15 +1672,16 @@ export function createScene(canvas, options = {}) {
         errorLogged = true;
         console.error("Controller+ scene frame failed:", error);
       }
-    }
-    // Frame statistics.
-    stats.frameMs = lerp(stats.frameMs || 0, performance.now() - t0, 0.05);
-    stats.frames++;
-    if (!stats.windowStart) stats.windowStart = now;
-    if (now - stats.windowStart >= 1) {
-      stats.fps = stats.frames / (now - stats.windowStart);
-      stats.frames = 0;
-      stats.windowStart = now;
+    } finally {
+      // Frame statistics.
+      stats.frameMs = lerp(stats.frameMs || 0, performance.now() - t0, 0.05);
+      stats.frames++;
+      if (!stats.windowStart) stats.windowStart = real;
+      if (real - stats.windowStart >= 1) {
+        stats.fps = stats.frames / (real - stats.windowStart);
+        stats.frames = 0;
+        stats.windowStart = real;
+      }
     }
   }
 
@@ -1657,9 +1716,13 @@ export function createScene(canvas, options = {}) {
     setMusic(on) {
       sound?.setMusic(on);
     },
+    /** The game that plays itself behind the lobby's title, or null. */
+    get attract() {
+      return live ? null : show;
+    },
     /** The interpolated public state drawn in the latest frame (null in the lobby). */
     get view() {
-      return snaps.length ? S.view : null;
+      return live && snaps.length ? S.view : null;
     },
     /** Forward a press on the shown canvas (in its pixels) or a key to a 3D renderer's own controls,
      *  such as Rally Court's How to play. Returns true when the renderer used it. */

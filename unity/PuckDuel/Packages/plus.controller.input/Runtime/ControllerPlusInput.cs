@@ -21,23 +21,32 @@ namespace ControllerPlus
     {
         [Serializable] private sealed class Hello { public int v = 1; public string type = "hello"; public string role = "host"; public string room; public string token; public string[] features = SupportedFeatures; }
         [Serializable] public sealed class Controls { public float[] axes; public float[] buttons; }
-        [Serializable] private sealed class RosterEntry { public string id, name; public bool connected; }
-        [Serializable] private sealed class RoomFrame { public RosterEntry[] players; }
-        [Serializable] private sealed class StateFrame { public RoomFrame room; }
         [Serializable] private sealed class Receipt { public string id, status; }
         [Serializable] private sealed class ReceiptFrame { public Receipt payload; }
-        [Serializable] private sealed class Frame { public int v; public string type, playerId, name, message, code, token, joinURL, @event; public Controls input; public string[] features; public MotionData motion; public string id, status; public double at = double.NaN, time = double.NaN, seq = double.NaN; public int wire; public bool recovered; [NonSerialized] public long receivedAt; }
+        [Serializable] private sealed class Frame { public int v; public string type, playerId, name, message, code, token, joinURL, @event; public string[] features; public MotionData motion; public string id, status; public double at = double.NaN; }
         public sealed class Player
         {
             public string Id { get; }
             public string Name { get; }
             public bool Connected { get; }
             public MotionState Motion { get; }
+            /// <summary>The app the phone plays with, or null when the host does not say.</summary>
+            public PhoneApp App { get; }
+            /// <summary>How the phone reaches the game, or null while it has not told. A change of the ping alone raises PhoneConnectionChanged, not RosterChanged.</summary>
+            public PhoneConnection Connection { get; }
+            /// <summary>Whether this phone knows an optional feature, such as "surface-icons-2", "surface-quick" or "surface-keyboard-live".</summary>
+            public bool Supports(string feature) { return features != null && Array.IndexOf(features, feature) >= 0; }
             public bool Reserved { get { return !Connected; } }
-            internal Player(string id, string name, bool connected, MotionState motion = null) { Id = id; Name = name; Connected = connected; Motion = motion; }
+            private readonly string[] features;
+            // Motion in units this package does not know is left out rather than read wrongly.
+            internal readonly bool ForeignMotion;
+            internal Player(string id, string name, bool connected, MotionState motion = null, PhoneApp app = null, PhoneConnection connection = null, string[] features = null, bool foreignMotion = false)
+            { Id = id; Name = name; Connected = connected; Motion = motion; App = app; Connection = connection; this.features = features; ForeignMotion = foreignMotion; }
+            internal Player With(MotionState motion, PhoneConnection connection) { return new Player(Id, Name, Connected, motion, App, connection, features, ForeignMotion); }
+            internal Player Away() { return new Player(Id, Name, false, null, App, null, features, ForeignMotion); }
         }
         [Serializable] public sealed class Choice { public string id; public string label; public string @event; }
-        [Serializable] public sealed class PrivateView { public string kind = "gamepad"; public string title; public string hint; public string text; public string role; public string clue; public string phase; public Choice[] choices; public bool submitted; [NonSerialized] public string id, layout, move, playerLabel; [NonSerialized] public CompactButton[] buttons; [NonSerialized] public bool start; [NonSerialized] public IReadOnlyDictionary<string, string> captions; }
+        [Serializable] public sealed class PrivateView { public string kind = "gamepad"; public string title; public string hint; public string text; public string role; public string clue; public string phase; public Choice[] choices; public bool submitted; [NonSerialized] public string id, layout, move, playerLabel, playerColor; [NonSerialized] public CompactButton[] buttons; [NonSerialized] public bool start; [NonSerialized] public IReadOnlyDictionary<string, string> captions; }
         [Serializable] private sealed class ViewPayload { public string playerId; public PrivateView view; }
         [Serializable] private sealed class ViewCommand { public int v = 1; public string type = "command"; public string command = "view"; public ViewPayload payload; }
         [Serializable] private sealed class RemovePayload { public string playerId; }
@@ -50,6 +59,8 @@ namespace ControllerPlus
         [Serializable] private sealed class FeedbackPayload { public string playerId, mode, cue, channel; public float low, high, durationMs, volume = 1; }
         [Serializable] private sealed class FeedbackId { public string id; }
         [Serializable] private sealed class LcdField { public string[] lcd; }
+        /// <summary>The buttons a game can have as big keys beside the pedals, each with a ring (`charge`).</summary>
+        private static readonly string[] ChargeButtons = { "face.south", "face.east", "face.west", "face.north", "shoulder.left", "shoulder.right", "menu.select" };
         /// <summary>Patch gamepad readouts; null removes a field. Calls merge before sending at up to 20 Hz per phone.</summary>
         public bool Instruments(string playerId, IReadOnlyDictionary<string, object> patch)
         {
@@ -59,7 +70,7 @@ namespace ControllerPlus
             {
                 string key = item.Key, json;
                 object value = item.Value;
-                if (key != "rpm" && key != "shift" && key != "stall" && key != "lcd" && key != "attitude") return false;
+                if (key != "rpm" && key != "shift" && key != "stall" && key != "lcd" && key != "attitude" && key != "charge") return false;
                 if (value == null) json = "null";
                 else if (key == "rpm") { if (!InstrumentNumber(value, 0, 1, out json)) return false; }
                 else if (key == "shift" || key == "stall") { if (!(value is bool)) return false; json = (bool)value ? "true" : "false"; }
@@ -78,6 +89,19 @@ namespace ControllerPlus
                     string wrapped = JsonUtility.ToJson(new LcdField { lcd = copy });
                     json = wrapped.Substring(wrapped.IndexOf(':') + 1);
                     json = json.Substring(0, json.Length - 1);
+                }
+                else if (key == "charge")
+                {
+                    var levels = value as IReadOnlyDictionary<string, object>;
+                    if (levels == null || levels.Count > 4) return false;
+                    var rings = new List<string>();
+                    foreach (var level in levels)
+                    {
+                        string full;
+                        if (Array.IndexOf(ChargeButtons, level.Key) < 0 || !InstrumentNumber(level.Value, 0, 1, out full)) return false;
+                        rings.Add("\"" + level.Key + "\":" + full);
+                    }
+                    json = "{" + string.Join(",", rings.ToArray()) + "}";
                 }
                 else
                 {
@@ -112,6 +136,10 @@ namespace ControllerPlus
         {
             double now = OutputNow;
             if (!ready || closed || now < nextReadoutAt) return;
+            // Dials are the least urgent thing a phone gets. They wait while other messages stand in line and leave a quarter of what may be sent in a
+            // second free, so a view, a cue or a buzz goes out at once however many phones show dials.
+            while (outputTimes.Count > 0 && now - outputTimes.Peek() >= 1) outputTimes.Dequeue();
+            if (outgoing.Count >= 4 || outputTimes.Count >= 96) return;
             string id = null; PendingReadout next = null;
             foreach (var item in readouts) if (item.Value.Fields.Count > 0 && now - item.Value.SentAt >= 0.05 && (next == null || item.Value.SentAt < next.SentAt)) { id = item.Key; next = item.Value; }
             if (next == null) return;
@@ -231,29 +259,37 @@ namespace ControllerPlus
             OutgoingMessage ignored; while (outgoing.TryDequeue(out ignored)) { } while (priorityOutgoing.TryDequeue(out ignored)) { }
             readouts.Clear(); outputTimes.Clear(); nextReadoutAt = 0;
         }
-        private sealed class Phone { public Gamepad pad; public string id; public float seen; public bool neutral; public int[] map = DefaultMap(); public readonly bool[] down = new bool[16]; }
+        private sealed class Phone { public Gamepad pad; public string id; public float seen; public bool neutral; public int[] map = DefaultMap(); public readonly bool[] down = new bool[16];
+            public readonly float[] raw = new float[16], mapped = new float[16]; public double seq = double.NaN; public int wire; public MotionSample motion; public bool moving; }
         // Buttons a player was holding when their input was neutralized (silence, focus loss, leaving, host loss). Until the phone
         // reports them released, they stay up, so holding through a stall or a reconnect never counts as a new press.
         private readonly Dictionary<string, bool[]> heldThrough = new Dictionary<string, bool[]>();
         private readonly Dictionary<string, Phone> phones = new Dictionary<string, Phone>();
         private readonly Dictionary<string, Player> roster = new Dictionary<string, Player>();
-        private readonly Dictionary<string, Frame> pendingInputs = new Dictionary<string, Frame>();
+        private readonly Dictionary<string, InputFrame> pendingInputs = new Dictionary<string, InputFrame>();
         private bool hasRoster, snapshotPending;
         private readonly struct ReceivedFrame {
-            public readonly int Epoch; public readonly string Json; public readonly long At;
-            public ReceivedFrame(int epoch, string json) { Epoch=epoch; Json=json; At=System.Diagnostics.Stopwatch.GetTimestamp(); }
+            public readonly int Epoch, Length; public readonly char[] Text; public readonly long At;
+            public ReceivedFrame(int epoch, char[] text, int length) { Epoch=epoch; Text=text; Length=length; At=System.Diagnostics.Stopwatch.GetTimestamp(); }
+            public ReceivedFrame(int epoch, string json) : this(epoch, json.ToCharArray(), json.Length) { }
         }
+        // Eight phones that aim send about 800 inputs a second. Their text goes round in these buffers between the socket and the game, so it makes
+        // no garbage.
+        private const int InputText = 1024;
+        private readonly ConcurrentQueue<char[]> spareTexts = new ConcurrentQueue<char[]>();
+        private char[] RentText(int length) { char[] text; return length <= InputText && spareTexts.TryDequeue(out text) ? text : new char[Math.Max(InputText, length)]; }
+        private void ReturnText(char[] text) { if (text.Length == InputText && spareTexts.Count < 256) spareTexts.Enqueue(text); }
         private readonly ConcurrentQueue<ReceivedFrame> incoming = new ConcurrentQueue<ReceivedFrame>();
         // A game that loads a scene reads nothing for a while and the phones keep sending: four moving sticks are about 250 frames
-        // a second. The frames wait here, limited by their size, and input older than a second is skipped when the game reads again.
+        // a second, eight phones that aim about 800. The frames wait here, limited by their size, and input older than a second is skipped when the game reads again.
         private const int MaxWaiting = 4 * 1024 * 1024;
         private int waiting;
-        private bool HasRoom(string json) { return System.Threading.Volatile.Read(ref waiting) + json.Length <= MaxWaiting; }
-        private void Hold(ReceivedFrame frame) { System.Threading.Interlocked.Add(ref waiting, frame.Json.Length); incoming.Enqueue(frame); }
+        private bool HasRoom(int length) { return System.Threading.Volatile.Read(ref waiting) + length <= MaxWaiting; }
+        private void Hold(ReceivedFrame frame) { System.Threading.Interlocked.Add(ref waiting, frame.Length); incoming.Enqueue(frame); }
         private bool Take(out ReceivedFrame frame)
         {
             if (!incoming.TryDequeue(out frame)) return false;
-            System.Threading.Interlocked.Add(ref waiting, -frame.Json.Length); return true;
+            System.Threading.Interlocked.Add(ref waiting, -frame.Length); return true;
         }
         private long acceptInputAfter;
         private readonly ConcurrentQueue<OutgoingMessage> outgoing = new ConcurrentQueue<OutgoingMessage>();
@@ -264,7 +300,8 @@ namespace ControllerPlus
         private bool ready, paused;
         private volatile int generation;
         private int attempt;
-        private float retryAt;
+        private float retryAt, openedAt;
+        private const float ConnectSeconds = 8f; // a connection that hangs this long is given up like a lost one
         public event Action<string, Gamepad> ControllerJoined;
         public event Action<string> ControllerLeft;
         public event Action<string, Gamepad> ControllerResumed;
@@ -337,9 +374,19 @@ namespace ControllerPlus
             var mine = link;
             if (mine == null || mine.Ending || mine.Socket.State != WebSocketState.Open) return;
             mine.Ending = true;
-            _ = EndLink(mine, mine.InFlight, Encoding.UTF8.GetBytes(end));
+            lastEnd = EndLink(mine, mine.InFlight, Encoding.UTF8.GetBytes(end));
 #else
             if (webId != 0) ControllerPlusSend(webId, end, 1);
+#endif
+        }
+        /// <summary>For a program that is about to close. Ends the room and waits until the relay has it, at most this many milliseconds, so
+        /// the phones say that the game has ended instead of waiting for it to come back. Call it from OnApplicationQuit.</summary>
+        public void EndBeforeQuit(int milliseconds = 400)
+        {
+            EndNow();
+#if !UNITY_WEBGL || UNITY_EDITOR
+            var ending = lastEnd;
+            if (ending != null) { try { ending.Wait(Math.Max(0, Math.Min(milliseconds, 3000))); } catch (AggregateException) { } }
 #endif
         }
         public void Connect(string websocketEndpoint, string roomId, string temporaryHostToken)
@@ -355,7 +402,7 @@ namespace ControllerPlus
         private void Open()
         {
             ClearOutgoing();
-            generation++; int current = generation; ready = false;
+            generation++; int current = generation; ready = false; openedAt = Time.unscaledTime;
             string hello = JsonUtility.ToJson(new Hello { room = room, token = hostToken });
             if (CanOfferPeers) hello=hello.Substring(0,hello.Length-1)+",\"peer\":[\"webrtc\"]}";
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -378,10 +425,13 @@ namespace ControllerPlus
                     ConnectionError?.Invoke("The browser refused the connection to the game host.");
                     Debug.LogWarning("Controller+: the browser refused a connection to " + endpoint + ". A page served over https needs a wss:// endpoint.");
                 }
-                retryAt = Time.unscaledTime + Mathf.Min(5, 0.4f * Mathf.Pow(2, attempt++));
+                retryAt = Time.unscaledTime + RetryWait(attempt++);
             }
 #endif
         }
+        // Quick at first, so a relay update is a short pause, then slower up to five seconds. Half of the wait is
+        // random: every game comes back, but not in the same instant.
+        private static float RetryWait(int tries) { return Mathf.Min(5, 0.4f * Mathf.Pow(1.5f, tries)) * UnityEngine.Random.Range(0.5f, 1f); }
 #if !UNITY_WEBGL || UNITY_EDITOR
         private async Task Receive(int current, Link owner, string hello)
         {
@@ -394,22 +444,20 @@ namespace ControllerPlus
                 byte[] buffer = new byte[8192];
                 while (!stop.IsCancellationRequested && connection.State == WebSocketState.Open)
                 {
-                    using (var message = new MemoryStream())
+                    WebSocketReceiveResult packet; int held = 0;
+                    do
                     {
-                        WebSocketReceiveResult packet;
-                        do
-                        {
-                            packet = await connection.ReceiveAsync(new ArraySegment<byte>(buffer), stop).ConfigureAwait(false);
-                            if (packet.MessageType == WebSocketMessageType.Close) throw new IOException("Game-host connection closed.");
-                            if (message.Length + packet.Count > 262144) throw new IOException("Game-host frame exceeded the size limit.");
-                            message.Write(buffer, 0, packet.Count);
-                        } while (!packet.EndOfMessage);
-                        // A link that is ending keeps reading (and drops what it reads) so its end task sees the relay close the socket.
-                        if (current != generation) { if (!owner.Ending) return; continue; }
-                        string json = Encoding.UTF8.GetString(message.ToArray());
-                        if (!HasRoom(json)) throw new IOException("The game is not consuming controller frames.");
-                        Hold(new ReceivedFrame(current, json));
-                    }
+                        if (held == buffer.Length) Array.Resize(ref buffer, buffer.Length * 2);
+                        packet = await connection.ReceiveAsync(new ArraySegment<byte>(buffer, held, buffer.Length - held), stop).ConfigureAwait(false);
+                        if (packet.MessageType == WebSocketMessageType.Close) throw new IOException("Game-host connection closed.");
+                        held += packet.Count;
+                        if (held > 262144) throw new IOException("Game-host frame exceeded the size limit.");
+                    } while (!packet.EndOfMessage);
+                    // A link that is ending keeps reading (and drops what it reads) so its end task sees the relay close the socket.
+                    if (current != generation) { if (!owner.Ending) return; continue; }
+                    if (!HasRoom(held)) throw new IOException("The game is not consuming controller frames.");
+                    char[] text = RentText(held);
+                    Hold(new ReceivedFrame(current, text, Encoding.UTF8.GetChars(buffer, 0, held, text, 0)));
                 }
                 // The loop ended without an error (the socket left the open state). Report it so Unity reconnects.
                 if (current == generation && !stop.IsCancellationRequested) Hold(new ReceivedFrame(current, "{\"type\":\"transport-closed\"}"));
@@ -417,27 +465,34 @@ namespace ControllerPlus
             catch (OperationCanceledException) { }
             catch (Exception) { if (current == generation) Hold(new ReceivedFrame(current, "{\"type\":\"transport-closed\"}")); }
         }
-        private int sendingEpoch = -1;
-        private async void FlushOutgoing()
+        private volatile int sendingEpoch = -1;
+        // Everything that may go now leaves in one go and away from the game thread. Coming back to the game thread after every message would let only one
+        // leave for each picture the game draws.
+        private void FlushOutgoing()
         {
             var mine = link;
             if (!ready || closed || sendingEpoch == generation || mine == null || mine.Ending || mine.Socket.State != WebSocketState.Open) return;
-            int current = generation; sendingEpoch = current; var connection = mine.Socket; var stop = mine.Stop.Token;
+            List<byte[]> batch = null; string message; bool priority;
+            while (PeekOutgoing(out message, out priority)) { SentOutgoing(priority); (batch = batch ?? new List<byte[]>()).Add(Encoding.UTF8.GetBytes(message)); }
+            if (batch == null) return;
+            sendingEpoch = generation; mine.InFlight = Write(mine, batch, generation); // the end task waits for this, since a socket takes one send at a time
+        }
+        private async Task Write(Link mine, List<byte[]> batch, int epoch)
+        {
             try
             {
-                string message; bool priority;
-                while (ready && !closed && current == generation && !mine.Ending && PeekOutgoing(out message, out priority))
+                var stop = mine.Stop.Token;
+                foreach (byte[] data in batch)
                 {
-                    byte[] data = Encoding.UTF8.GetBytes(message); SentOutgoing(priority);
-                    var write = connection.SendAsync(new ArraySegment<byte>(data), WebSocketMessageType.Text, true, stop);
-                    mine.InFlight = write; // the end task waits for this one write, since a socket takes one send at a time
-                    await write;
+                    if (mine.Ending) break;
+                    await mine.Socket.SendAsync(new ArraySegment<byte>(data), WebSocketMessageType.Text, true, stop).ConfigureAwait(false);
                 }
             }
             catch (Exception) { }
-            finally { if (sendingEpoch == current) sendingEpoch = -1; }
+            finally { if (sendingEpoch == epoch) sendingEpoch = -1; }
         }
         // Drops a link nobody is ending. A link that is ending is left to its end task.
+        private Task lastEnd;
         private void ReleaseLink() { var old = link; link = null; if (old != null && !old.Ending) old.Dispose(); }
         // Runs off the game thread after its first await. Waits (bounded) for the write in flight, sends end on that same connection, then
         // closes it and lets go of it. A stuck drain, a refused send or a slow peer end in the same release, so nothing is left open.
@@ -471,8 +526,8 @@ namespace ControllerPlus
             if (message == null || message.Length > 262160) return;
             int split = message.IndexOf('|'), id;
             if (split < 1 || !int.TryParse(message.Substring(0, split), out id) || id != webId || closed) return;
-            string json = message.Substring(split + 1);
-            if (HasRoom(json)) { Hold(new ReceivedFrame(generation, json)); return; }
+            int length = message.Length - split - 1;
+            if (HasRoom(length)) { char[] text = RentText(length); message.CopyTo(split + 1, text, 0, length); Hold(new ReceivedFrame(generation, text, length)); return; }
             // A tab left in the background for minutes. A dropped frame could be a phone that joined, so start over with a fresh roster.
             ControllerPlusClose(webId); webId = 0;
             Hold(new ReceivedFrame(generation, "{\"type\":\"transport-closed\"}"));
@@ -500,54 +555,42 @@ namespace ControllerPlus
             string raw; ReceivedFrame queued;
             while (Take(out queued))
             {
-                if (queued.Epoch != generation) continue; raw = queued.Json;
+                bool usable;
+                if (queued.Epoch != generation) { ReturnText(queued.Text); continue; }
+                if (arriving.Read(queued.Text, queued.Length, out usable))
+                {
+                    if (usable && ready && !paused && queued.At >= acceptInputAfter && System.Diagnostics.Stopwatch.GetTimestamp() - queued.At <= System.Diagnostics.Stopwatch.Frequency)
+                    {
+                        arriving.receivedAt = queued.At; arriving.playerId = KnownId(queued.Text, arriving);
+                        if (hasRoster) Apply(arriving); else if (pendingInputs.Count < 256) pendingInputs[arriving.playerId] = arriving.Copy();
+                    }
+                    ReturnText(queued.Text); continue;
+                }
+                raw = new string(queued.Text, 0, queued.Length); ReturnText(queued.Text);
                 Frame frame;
                 try { frame = new Frame(); JsonUtility.FromJsonOverwrite(raw, frame); } catch { continue; }
                 if (frame == null) continue;
-                frame.receivedAt = queued.At;
-                if (frame.type == "transport-closed")
-                {
-                    bool neverReady = !ready && attempt == 0;
-                    ready = false; DisconnectPhones(); ConnectionChanged?.Invoke(false); ClearOutgoing();
-                    if (!closed && neverReady)
-                    {
-                        // The message may reach players; the details are for the developer, in the Console.
-                        ConnectionError?.Invoke("Could not reach the game host. Retrying.");
-                        Debug.LogWarning("Controller+: could not reach the game host at " + endpoint + ". Check that it is running and that Unity has its current endpoint, room and host token."
-#if UNITY_WEBGL && !UNITY_EDITOR
-                            + " A browser also sends the game page's origin: the host must list it (ControllerHost allowedOrigins)."
-#endif
-                            + " Unity keeps retrying.");
-                    }
-                    if (!closed) retryAt = Time.unscaledTime + Mathf.Min(5, 0.4f * Mathf.Pow(2, attempt++));
-                    continue;
-                }
+                if (frame.type == "transport-closed") { Lost(); continue; }
                 if (frame.v != 1) continue;
-                if (frame.type == "welcome") { ReadPeerIce(raw); ready = true; attempt = 0; retryAt = 0; snapshotPending = true; features.Clear(); if (frame.features != null) foreach (string feature in frame.features) if (Array.IndexOf(SupportedFeatures, feature) >= 0) features.Add(feature); ConnectionChanged?.Invoke(true); }
+                if (frame.type == "welcome") { ReadPeerIce(raw); relayOwn = null; relayNext = 0; ready = true; attempt = 0; retryAt = 0; snapshotPending = true; features.Clear(); if (frame.features != null) foreach (string feature in frame.features) if (Array.IndexOf(SupportedFeatures, feature) >= 0) features.Add(feature); ConnectionChanged?.Invoke(true); }
                 else if (frame.type == "signal" && ready && CanOfferPeers) AcceptPeerSignal(raw);
-                else if (frame.type == "state" && ready) {
-                    StateFrame state;
-                    try { state = JsonUtility.FromJson<StateFrame>(raw); } catch { continue; }
-                    if (state != null && state.room != null) Reconcile(state.room.players);
-                }
+                else if (frame.type == "pong") RelayAnswered(frame.at, queued.At / (double)System.Diagnostics.Stopwatch.Frequency);
+                else if (frame.type == "state" && ready) Reconcile(ReadRoster(raw));
                 else if (frame.type == "ping" && Finite(frame.at)) { Enqueue("{\"v\":1,\"type\":\"pong\",\"at\":" + frame.at.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "}", true); }
-                else if (frame.type == "device-input" && ready && !paused && queued.At >= acceptInputAfter && System.Diagnostics.Stopwatch.GetTimestamp() - queued.At <= System.Diagnostics.Stopwatch.Frequency) {
-                    if (!hasRoster) { if (pendingInputs.Count < 256) pendingInputs[frame.playerId ?? ""] = frame; }
-                    else Apply(frame);
-                }
                 else if (frame.type == "device-left") {
                     if (frame.playerId == null) continue;
                     pendingInputs.Remove(frame.playerId);
-                    Player player; if (roster.TryGetValue(frame.playerId, out player)) roster[frame.playerId] = new Player(player.Id, player.Name, false);
+                    Player player; if (roster.TryGetValue(frame.playerId, out player)) roster[frame.playerId] = player.Away();
                     ForgetDiagnostics(frame.playerId);
                     if (Remove(frame.playerId)) RosterChanged?.Invoke(Roster);
                 }
                 else if (frame.type == "join-token") { InvitationToken = frame.token ?? ""; JoinURL = frame.joinURL ?? ""; InvitationChanged?.Invoke(InvitationToken, JoinURL); }
-                else if (frame.type == "status") { AcceptMotion(frame); }
+                else if (frame.type == "status") { AcceptMotion(frame); AcceptConnection(frame.playerId, raw); }
                 else if (frame.type == "view-result" && ready && features.Contains("view-result") && !string.IsNullOrEmpty(frame.playerId) && !string.IsNullOrEmpty(frame.id) && frame.id.Length <= 64 && (frame.status == "shown" || frame.status == "fallback" || frame.status == "unsupported")) { ViewResult?.Invoke(frame.playerId, frame.id, frame.status); }
                 else if (frame.type == "player-event") {
                     if (frame.@event=="sdk-path-drain" && CanOfferPeers) PeerDrain(raw);
                     PlayerEventJson?.Invoke(raw);
+                    RaisePlayerEvent(frame.playerId, frame.@event, raw, queued.At);
                     if (frame.@event == "feedback-result") {
                         ReceiptFrame receipt;
                         try { receipt = JsonUtility.FromJson<ReceiptFrame>(raw); } catch { continue; }
@@ -570,9 +613,27 @@ namespace ControllerPlus
                 }
             }
         }
+        // The connection ended, or never came up. Unity tries again a little later.
+        private void Lost()
+        {
+            bool neverReady = !ready && attempt == 0;
+            ready = false; DisconnectPhones(); ConnectionChanged?.Invoke(false); ClearOutgoing();
+            if (!closed && neverReady)
+            {
+                // The message may reach players; the details are for the developer, in the Console.
+                ConnectionError?.Invoke("Could not reach the game host. Retrying.");
+                Debug.LogWarning("Controller+: could not reach the game host at " + endpoint + ". Check that it is running and that Unity has its current endpoint, room and host token."
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    + " A browser also sends the game page's origin: the host must list it (ControllerHost allowedOrigins)."
+#endif
+                    + " Unity keeps retrying.");
+            }
+            if (!closed) retryAt = Time.unscaledTime + RetryWait(attempt++);
+        }
         private void Update()
         {
             DrainNetwork();
+            if (!closed && !ready && retryAt <= 0 && Time.unscaledTime - openedAt > ConnectSeconds) Lost();
             TickPeers();
             float silence=Mathf.Clamp(InputSilenceSeconds,.2f,1f);
             foreach (var phone in phones.Values) if (!phone.neutral && Time.unscaledTime - phone.seen > silence) Neutral(phone);
@@ -585,17 +646,19 @@ namespace ControllerPlus
             if (ready && !closed && webId != 0) while (PeekOutgoing(out raw, out priority)) { if (ControllerPlusSend(webId, raw, priority ? 1 : 0) == 0) break; SentOutgoing(priority); }
 #endif
         }
-        private void Apply(Frame frame, bool directPeer=false)
+        private static readonly GamepadButton[] PadButtons = { GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North, GamepadButton.LeftShoulder, GamepadButton.RightShoulder, GamepadButton.Select, GamepadButton.Start, GamepadButton.LeftStick, GamepadButton.RightStick, GamepadButton.DpadUp, GamepadButton.DpadDown, GamepadButton.DpadLeft, GamepadButton.DpadRight };
+        private static readonly int[] PadPositions = { 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15 };
+        private void Apply(InputFrame frame, bool directPeer=false)
         {
-            if (string.IsNullOrEmpty(frame.playerId) || frame.input == null || frame.input.axes == null || frame.input.buttons == null || frame.input.axes.Length != 4 || frame.input.buttons.Length != 16) return;
+            if (string.IsNullOrEmpty(frame.playerId)) return;
             Player player; if (!roster.TryGetValue(frame.playerId, out player) || !player.Connected) return;
-            foreach (float x in frame.input.axes) if (float.IsNaN(x) || float.IsInfinity(x) || Mathf.Abs(x) > 1) return;
-            foreach (float x in frame.input.buttons) if (float.IsNaN(x) || float.IsInfinity(x) || x < 0 || x > 1) return;
             Phone phone;
             if (!phones.TryGetValue(frame.playerId, out phone) || closed || !phone.pad.added) return;
             if (EnablePeerInput && !AcceptSequence(frame,phone,directPeer)) return;
             double inputTime = SampleTime(frame); if (!Finite(inputTime)) return;
-            float[] raw = (float[])frame.input.buttons.Clone();
+            // A phone sends what it still holds again every 400 ms under the same number. That is new motion only after a silence.
+            bool repeat = phone.moving && !double.IsNaN(frame.seq) && frame.seq == phone.seq && frame.wire == phone.wire; phone.seq = frame.seq; phone.wire = frame.wire;
+            float[] raw = phone.raw, b = phone.mapped; Array.Copy(frame.buttons, raw, 16);
             bool[] through; heldThrough.TryGetValue(frame.playerId, out through);
             if (frame.recovered)
             {
@@ -610,22 +673,30 @@ namespace ControllerPlus
                 for (int i = 0; i < 16; i++) { if (!through[i]) continue; if (raw[i] > 0.5f) { raw[i] = 0; any = true; } else through[i] = false; }
                 if (!any) heldThrough.Remove(frame.playerId);
             }
-            for (int i = 0; i < 16; i++) phone.down[i] = raw[i] > 0.5f;
-            float[] b = new float[16]; for (int i = 0; i < 16; i++) b[i] = raw[phone.map[i]];
-            var state = new GamepadState { leftStick = new Vector2(frame.input.axes[0], -frame.input.axes[1]), rightStick = new Vector2(frame.input.axes[2], -frame.input.axes[3]), leftTrigger = b[6], rightTrigger = b[7] };
-            GamepadButton[] keys = { GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North, GamepadButton.LeftShoulder, GamepadButton.RightShoulder, GamepadButton.Select, GamepadButton.Start, GamepadButton.LeftStick, GamepadButton.RightStick, GamepadButton.DpadUp, GamepadButton.DpadDown, GamepadButton.DpadLeft, GamepadButton.DpadRight };
-            int[] positions = { 0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15 };
-            for (int i = 0; i < positions.Length; i++) state = state.WithButton(keys[i], b[positions[i]] > 0.5f);
+            int down = 0; for (int i = 0; i < 16; i++) if (phone.down[i] = raw[i] > 0.5f) down |= 1 << i;
+            for (int i = 0; i < 16; i++) b[i] = raw[phone.map[i]];
+            var state = new GamepadState { leftStick = new Vector2(frame.axes[0], -frame.axes[1]), rightStick = new Vector2(frame.axes[2], -frame.axes[3]), leftTrigger = b[6], rightTrigger = b[7] };
+            for (int i = 0; i < PadPositions.Length; i++) state = state.WithButton(PadButtons[i], b[PadPositions[i]] > 0.5f);
             InputSystem.QueueStateEvent(phone.pad, state); phone.seen = Time.unscaledTime; phone.neutral = false;
-            InputReceived?.Invoke(frame.playerId, new Controls { axes = (float[])frame.input.axes.Clone(), buttons = (float[])frame.input.buttons.Clone() }, inputTime);
+            var controls = InputReceived == null ? null : new Controls { axes = (float[])frame.axes.Clone(), buttons = (float[])frame.buttons.Clone() };
+            if (!frame.moving || player.ForeignMotion) phone.moving = false;
+            else if (!repeat)
+            {
+                phone.moving = true; phone.motion = new MotionSample(inputTime, frame.qx, frame.qy, frame.qz, frame.qw, frame.gyro, frame.accel, down);
+                MotionReceived?.Invoke(phone.id, phone.motion);
+                if (closed || !phone.pad.added) return; // the listener may have ended the game
+            }
+            if (controls != null) InputReceived?.Invoke(phone.id, controls, inputTime);
         }
         private void Reconcile(RosterEntry[] entries)
         {
             if (entries == null) return;
             var next = new Dictionary<string, Player>();
             foreach (var entry in entries) {
-                if (entry == null || string.IsNullOrEmpty(entry.id) || entry.name == null || next.ContainsKey(entry.id)) return;
-                next.Add(entry.id, new Player(entry.id, entry.name, entry.connected, entry.connected ? MotionFor(entry.id) : null));
+                if (entry == null || string.IsNullOrEmpty(entry.id) || next.ContainsKey(entry.id)) return;
+                if (entry.motion != null) motions[entry.id] = entry.motion;
+                if (entry.connected) PhoneToRelay(entry.id, entry.connection);
+                next.Add(entry.id, new Player(entry.id, entry.name ?? "", entry.connected, entry.connected ? MotionFor(entry.id) : null, entry.app, entry.connected ? entry.connection : null, entry.features, entry.foreignMotion));
             }
             var previous = new Dictionary<string, Player>(roster);
             roster.Clear(); foreach (var item in next) roster.Add(item.Key, item.Value);
@@ -635,10 +706,11 @@ namespace ControllerPlus
             foreach (var player in next.Values) if (player.Connected && !phones.ContainsKey(player.Id) && phones.Count < 32 && !closed) {
                 var phone = new Phone { pad = InputSystem.AddDevice<Gamepad>("Controller+ " + player.Id), id = player.Id, neutral = true };
                 phones.Add(player.Id, phone);
-                Frame input; if (!paused && pendingInputs.TryGetValue(player.Id, out input) && input.receivedAt >= acceptInputAfter &&
-                    System.Diagnostics.Stopwatch.GetTimestamp() - input.receivedAt <= System.Diagnostics.Stopwatch.Frequency) Apply(input);
                 ControllerJoined?.Invoke(player.Id, phone.pad);
                 if (previous.ContainsKey(player.Id) && !closed && phone.pad.added) ControllerResumed?.Invoke(player.Id, phone.pad);
+                // An input that overtook the list waits for these two, so a game always knows the player an input is from.
+                InputFrame input; if (!closed && !paused && phone.pad.added && pendingInputs.TryGetValue(player.Id, out input) && input.receivedAt >= acceptInputAfter &&
+                    System.Diagnostics.Stopwatch.GetTimestamp() - input.receivedAt <= System.Diagnostics.Stopwatch.Frequency) Apply(input);
             }
             pendingInputs.Clear();
             RosterChanged?.Invoke(Roster);
@@ -647,7 +719,7 @@ namespace ControllerPlus
         private void DisconnectPhones()
         {
             ClearPeers(); ClearDiagnostics(); hasRoster = false; snapshotPending = false; pendingInputs.Clear();
-            foreach (string id in new List<string>(roster.Keys)) { var player = roster[id]; roster[id] = new Player(player.Id, player.Name, false); }
+            foreach (string id in new List<string>(roster.Keys)) roster[id] = roster[id].Away();
             foreach (string id in new List<string>(phones.Keys)) Remove(id);
             RosterChanged?.Invoke(Roster);
         }
@@ -671,7 +743,7 @@ namespace ControllerPlus
             }
             Array.Clear(phone.down, 0, 16);
             if (phone.pad.added) InputSystem.QueueStateEvent(phone.pad, new GamepadState());
-            phone.neutral = true;
+            phone.neutral = true; phone.moving = false;
         }
         private void ReleaseAll() { foreach (var phone in phones.Values) Neutral(phone); }
         private bool Remove(string playerId) {

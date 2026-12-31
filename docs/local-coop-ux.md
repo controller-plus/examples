@@ -156,9 +156,9 @@ The [game’s Drive method](../unity/PuckDuel/Assets/PuckDuel/PuckDuel.cs) runs 
 
 ## 9. Test the controller while the game is playing
 
-![Car Demo with the wheel turned and one quarter gas](images/quarter-gas.png)
+![The wheel of Car Demo, turned, with DRIFT beside the brake, BOOST beside the gas and the gas left at a quarter](images/quarter-gas.webp)
 
-Hold the gas at a quarter and steer. Stop the motion stream while the phone stays connected. The front wheels should straighten and the pedal must stay at a quarter. Lift that finger to stop accelerating. Check both the game QR and the desktop Gamepad profile. On a keyboard profile check the direction keys individually.
+Slide the gas to a quarter, let go and steer. It stays where you left it, so that thumb is free for BOOST. Stop the motion stream while the phone stays connected. The front wheels should straighten and the gas must stay at a quarter. Slide it down to stop accelerating. Check both the game QR and the desktop Gamepad profile. On a keyboard profile check the direction keys individually.
 
 - Treat analog pedals as the most recent value. Preserve brief digital presses that begin and end between game ticks.
 - When a sound and an explicit motor pulse describe the same hit, send the sound with an empty vibration pattern. Stop the motor when the player loses control.

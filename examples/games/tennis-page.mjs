@@ -1,6 +1,6 @@
 import {createScene} from './scene.mjs';
 import {NEUTRAL, fromGamepad} from '../../src/controls.mjs';
-import {browserGamepads} from './browser-gamepads.mjs';
+import {browserGamepads} from '../../src/browser-gamepads.mjs';
 const $ = id => document.getElementById(id);
 const scene = createScene($('court'), {audio: true, maxDpr: 1.5});
 scene.setMuted(true); scene.start();
