@@ -2,7 +2,7 @@
 
 Run the [repository setup](../../README.md#try-the-browser-picker) once before following these steps.
 
-A small two-phone flight game drawn on a 2D canvas. Raise the throttle, steer into the central ring with roll and pitch, and earn a point each time you pass through it. The STALL light comes from the game's throttle threshold and keeps that state when a phone resumes. SIGNAL, the large button under the right thumb, sends a cue and rumble. The view names it in [`cockpit`](https://github.com/controller-plus/sdk/blob/v0.44.4/docs/input-api.md#big-buttons-beside-the-pedals); on a gamepad it is the bottom face button.
+A small two-phone flight game drawn on a 2D canvas. Raise the throttle, steer into the central ring with roll and pitch, and earn a point each time you pass through it. The STALL light comes from the game's throttle threshold and keeps that state when a phone resumes. SIGNAL, the large button under the right thumb, sends a cue and rumble. The view names it in [`cockpit`](https://github.com/controller-plus/sdk/blob/v0.45.0/docs/input-api.md#big-buttons-beside-the-pedals); on a gamepad it is the bottom face button.
 
 ![Two phone-controlled planes approaching the center ring.](../../docs/images/flight.png)
 
@@ -20,7 +20,7 @@ PUBLIC_ORIGIN=http://192.168.1.20:49702 node examples/flight/server.mjs
 
 Open the LAN URL on the shared display, then scan its QR. In MENU choose **Flight**; the game's mode suggestion does not force that choice. Push the left throttle lever up, then drag the central stick to roll and pitch. Pull back to climb and push forward to descend. Gamepad fallback uses the left stick and right trigger for throttle.
 
-For iPhone tilt, first use [trusted local HTTPS](../local-common/README.md#motion-on-iphone). Tap **TAP FOR TILT on the Flight instrument**, allow motion, then gently move the phone and wait for the first visible response. Hold it comfortably and tap **LEVEL**. LEVEL records that hold as neutral; it does not ask for permission or produce a sensor reading. If access is denied or readings never arrive, turn tilt off in **MENU → Controls** and use touch. Throttle always has a touch lever. The phone horizon shows control deflection, rather than aircraft attitude supplied by the game.
+For iPhone tilt, first use [trusted local HTTPS](../local-common/README.md#motion-on-iphone). Tap the dial once, allow motion, then gently move the phone and wait for the first visible response. Hold it comfortably and tap **LEVEL**. LEVEL records that hold as neutral; it does not ask for permission or produce a sensor reading. If access is denied or readings never arrive, turn tilt off in **MENU → Controls** and use touch. Throttle always has a touch lever. The phone horizon shows control deflection, rather than aircraft attitude supplied by the game.
 
 ```sh
 node --test examples/flight/test.mjs

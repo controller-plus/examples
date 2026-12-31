@@ -6,9 +6,9 @@ A canvas 2D top-down race for two phones. GAS advances the car around a short ov
 
 ![Two phone players on the oval track. The gas pedal controls speed and tilting changes lanes.](../../docs/images/wheel-race.png)
 
-![The phone of one driver: the brake on the left, the wheel in the middle, a large BOOST button with a ring of blue lights beside the gas on the right](../../docs/images/wheel-race-phone.webp)
+![The phone of one driver: the brake on the left, the wheel in the middle, a large black BOOST key with a red line around it beside the gas on the right](../../docs/images/wheel-race-phone.webp)
 
-*One driver's phone. The game names its only button in the view's [`cockpit`](https://github.com/controller-plus/sdk/blob/v0.44.4/docs/input-api.md#big-buttons-beside-the-pedals), so there are no arrows and no A, B, X and Y. The blue ring shows how much boost is left.*
+*One driver's phone. The game names its only button in the view's [`cockpit`](https://github.com/controller-plus/sdk/blob/v0.45.0/docs/input-api.md#big-buttons-beside-the-pedals), so there are no arrows and no A, B, X and Y. The red line around it shows how much boost is left.*
 
 From the repository root, with Node 22 or newer:
 
@@ -24,7 +24,7 @@ PUBLIC_ORIGIN=http://192.168.1.20:49701 node examples/wheel-race/server.mjs
 
 Open that LAN URL on the display and scan its QR with both phones. Choose **Wheel** in MENU. Slide the right GAS pedal up: it stays where you leave it, so your thumb is free to hold BOOST beside it. The left pedal brakes, and dragging the wheel steers. A gamepad steers with the left stick, gives gas with the right trigger and boosts with the bottom face button.
 
-For tilt, follow the [trusted local HTTPS setup](../local-common/README.md#motion-on-iphone). On the wheel itself, tap **TAP FOR TILT**, grant permission, gently move the phone to confirm the first reading, then tap **CENTER** while holding it straight. Turn tilt off in **MENU → Controls** to return to dragging. HTTP and denied motion permission both leave a complete touch-driving route.
+For tilt, follow the [trusted local HTTPS setup](../local-common/README.md#motion-on-iphone). Tap the wheel once, allow motion, gently move the phone to confirm the first reading, then tap **CENTER** while holding it straight. Turn tilt off in **MENU → Controls** to return to dragging. HTTP and denied motion permission both leave a complete touch-driving route.
 
 ```sh
 node --test examples/wheel-race/test.mjs

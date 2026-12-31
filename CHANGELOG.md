@@ -1,5 +1,11 @@
 # Changes
 
+## 1.6.1 (31 December 2026)
+
+- DRIFT, BOOST, FIRE and START are black hardware keys in a steel ring now. The thin red line around BOOST shows how much boost is left. New pictures of [Wheel race](examples/wheel-race) and of the wheel in the [co-op guide](docs/local-coop-ux.md).
+- Tilt is on from the start in Wheel and Flight. If the phone needs permission, it asks the first time you tap the wheel or the dial. There is no separate key for it any more.
+- Everything uses SDK 0.45.0, the Unity package inside Puck Duel included. Its phone controller has [Practice](https://controller.plus/docs/practice.html): sixteen small pixel games to play while you wait. The Puck Duel downloads stay at 1.4.3.
+
 ## 1.6.0 (31 December 2026)
 
 - The driving and flying games put their own large buttons beside the pedals: DRIFT next to the brake and BOOST next to the gas in Car Demo and Bumper Circuit, with a ring of lights that shows how much boost is left. The arrows and the four small buttons are gone from their wheel.
